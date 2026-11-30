@@ -330,7 +330,7 @@ function impView(v){
 }
 /* ===== students: live from your backend + spreadsheet import ===== */
 let LV={},TK=sessionStorage.getItem('cs_tk')||localStorage.getItem('cs_tk')||'',BK={},liveT=null,EDS=null;try{BK=JSON.parse(localStorage.getItem('cs_bk')||'{}')}catch(e){}
-const DEFAULT_BACKEND='https://script.google.com/macros/s/AKfycbzW8hRO-dUA-kWwWt1R4yhjo0cNXR-z_NgNllDHajd76LaUB8Uv1JT7rW3d65j4cqSl/exec';
+const DEFAULT_BACKEND='https://script.google.com/macros/s/AKfycbzoesfGC3MeQfcWPasSVvpg8hBzOlrk-q2oMdjr8Lt-fna689FJdFMBlEoda4S759Rc/exec'; /* same address the student site sends grades to */
 const bkUrl=()=>BK.u||(GAS_BACKEND_URL.indexOf('<?=')===-1?GAS_BACKEND_URL:'')||([...String(src||'').matchAll(/\n\s*var HMA_CLOUD_URL = "([^"]+)"/g)].pop()||[])[1]||DEFAULT_BACKEND;
 async function bk(a,p){const u0=bkUrl();if(!u0)throw new Error('Enter the web app address first.');
  /* the saved address first, then any other backend address found in the student site, then the built-in default: only used when the first one cannot be reached at all */
@@ -3064,4 +3064,144 @@ var nav=document.getElementById('nav'),anchor=nav&&nav.querySelector('button[dat
 b.onclick=function(){try{pvOn=false;$('#bpv').textContent='Preview'}catch(x){}go('phase2')};if(!(nav&&nav.querySelector('button[data-k="phase2"]'))){if(anchor)anchor.after(b);else if(nav)nav.append(b)}
 }catch(err){console.error('Phase 2 admin section failed',err)}})();
 </script>
+<style id="hm-gb-css">
+.gb-wrap{display:grid;gap:14px}
+.gb-hero{border-radius:20px;padding:22px 24px;color:#fff;background:radial-gradient(120% 140% at 100% -10%,rgba(255,122,45,.5),transparent 55%),linear-gradient(135deg,#1e1245,#2a1a5e)}
+.gb-hero small{display:block;font:800 11px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
+.gb-hero h2{margin:0 0 6px;font:800 26px Poppins,sans-serif}
+.gb-hero p{margin:0;opacity:.85;max-width:70ch;font-size:13.5px;line-height:1.55}
+.gb-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.gb-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gb-sp{flex:1}
+.gb-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font:700 12.5px Inter,sans-serif}
+.gb-chip i{width:9px;height:9px;border-radius:50%;background:#98a2b3}
+.gb-chip.ok i{background:#12b886}.gb-chip.busy i{background:#f59f00;animation:lgp 1.2s infinite}.gb-chip.bad i{background:#f04438}
+.gb-warn{margin-top:10px;padding:10px 12px;border-radius:12px;background:#fff4e5;border:1px solid #ffd8a8;color:#7a4b00;font-size:12.5px;line-height:1.5}
+.gb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.gb-kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;border-top:4px solid var(--kc,var(--acc))}
+.gb-kpi b{display:block;font:800 26px Poppins,sans-serif;line-height:1.1}.gb-kpi span{font-size:12px;color:var(--mut)}
+.gb-tools input[type=text],.gb-tools input[type=password],.gb-tools select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:600 13px Inter,sans-serif}
+.gb-grid{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.gb-grid table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px;white-space:nowrap}
+.gb-grid th,.gb-grid td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:center}
+.gb-grid th{position:sticky;top:0;z-index:2;background:var(--panel);cursor:pointer;font:800 11px Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);user-select:none}
+.gb-grid th:hover{color:var(--acc)}
+.gb-grid th.on::after{content:attr(data-d);margin-left:4px;color:var(--acc)}
+.gb-grid th:first-child,.gb-grid td:first-child{position:sticky;left:0;text-align:left;background:var(--panel);z-index:1;min-width:190px;box-shadow:1px 0 0 var(--line)}
+.gb-grid th:first-child{z-index:3}
+.gb-grid tr.gbr{cursor:pointer}.gb-grid tr.gbr:hover td{background:var(--bg)}
+.gb-nm b{display:block;font-size:13px}.gb-nm span{font-size:11px;color:var(--mut)}
+.gb-pct{display:inline-block;min-width:54px;padding:4px 9px;border-radius:99px;font-weight:800;font-size:12px}
+.g-a{background:#d3f9e5;color:#087f5b}.g-b{background:#dbeafe;color:#1c5fd1}.g-c{background:#fff3bf;color:#8a6500}.g-d{background:#ffe8cc;color:#b45309}.g-f{background:#ffe0e0;color:#c92a2a}.g-n{background:var(--bg);color:var(--mut)}
+.gb-sub{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
+.gb-dim{color:var(--mut)}
+.gb-det td{background:var(--bg)!important;text-align:left!important;white-space:normal}
+.gb-det ul{margin:0 0 10px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.gb-det li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:4px 0;font-size:12.5px}
+</style>
+<script id="hm-gradebook">
+/* ===== GRADEBOOK + AUTO-RECORD: pulls every student record from the student site backend and keeps it in this admin ===== */
+(function(){try{
+const o=x=>x&&typeof x==='object'?x:{},num=n=>{n=+n;return isFinite(n)?n:0},fm=n=>Math.round(num(n)*10)/10;
+const pad=n=>(n<10?'0':'')+n,DK=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const GB={last:+(localStorage.getItem('cs_gb_last')||0),busy:false,err:'',prog:'',auto:localStorage.getItem('cs_gb_auto')!=='0',sort:'name',dir:1,q:'',f:'all',open:{}};
+const siteUrl=()=>{try{const m=[...String(src||'').matchAll(/var HMA_CLOUD_URL = "([^"]+)"/g)].pop();return m?m[1]:''}catch(e){return ''}};
+const ago=t=>{const d=typeof t==='number'?t:Date.parse(t);if(!d)return 'never';const m=(Date.now()-d)/6e4;return m<2?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
+const sumQ=m=>{let a=0,b=0,n=0;Object.values(o(m)).forEach(x=>{if(x&&typeof x==='object'){a+=num(x.score);b+=num(x.total);n++}});return{a,b,n}};
+const cnt=m=>Object.values(o(m)).reduce((n,l)=>n+(Array.isArray(l)?l.length:0),0);
+const gc=p=>p==null?'g-n':p>=90?'g-a':p>=80?'g-b':p>=70?'g-c':p>=60?'g-d':'g-f';
+function metrics(e){
+ const s=row(e),r=(ST[e]&&ST[e].rec)||{},has=Object.keys(r).length>0;
+ const wq=sumQ(r.weekQuizzes),cq=o(r.contentQuizzes),rd=sumQ(cq.reading),sc=sumQ(cq.screencasts),kc=o(r.knowledgeCheck),pa=o(r.phaseAssessments),p1=o(pa.phase1),p2=o(pa.phase2);
+ const ov=s.overall!=null&&s.overall!==''?num(s.overall):(s.grade!=null&&s.grade!==''?num(s.grade):null),arr=k=>Array.isArray(r[k])?r[k].length:0;
+ return{e,name:s.name||(ST[e]&&ST[e].name)||e,has,overall:ov,letter:s.letter||'',lessons:num(s.lessons),wq,rd,sc,kc:!!kc.done,
+  p1:p1.completedAt?{a:num(p1.score),b:num(p1.total)}:null,p2:p2.completedAt?{a:num(p2.score),b:num(p2.total)}:null,
+  subm:Object.values(o(r.assignmentStatus)).filter(v=>v==='Submitted').length,ck:cnt(r.projectChecks),pins:cnt(r.pinned),
+  watched:arr('seenScreencasts'),read:arr('readingSeen'),practice:arr('seenPractice'),materials:arr('seenMaterials'),act:s.lastActive||s.lastLogin||r.lastSavedAt||''}}
+const pc=q=>q&&q.b?Math.round(q.a/q.b*100):null;
+const VAL={name:m=>m.name.toLowerCase(),overall:m=>m.overall==null?-1:m.overall,lessons:m=>m.lessons,wq:m=>pc(m.wq)??-1,rd:m=>pc(m.rd)??-1,sc:m=>pc(m.sc)??-1,kc:m=>m.kc?1:0,p1:m=>pc(m.p1)??-1,p2:m=>pc(m.p2)??-1,subm:m=>m.subm,work:m=>m.watched+m.read+m.practice+m.materials,act:m=>Date.parse(m.act)||0};
+const qcell=(q)=>q&&q.n?'<span class="gb-pct '+gc(pc(q))+'">'+pc(q)+'%</span><span class="gb-sub">'+fm(q.a)+'/'+fm(q.b)+' · '+q.n+'</span>':'<span class="gb-dim">–</span>';
+const acell=(q)=>q?'<span class="gb-pct '+gc(pc(q))+'">'+pc(q)+'%</span><span class="gb-sub">'+fm(q.a)+'/'+fm(q.b)+'</span>':'<span class="gb-dim">not taken</span>';
+function spark(e){const h=o((EX.gbHist||{})[e]),k=Object.keys(h).sort().slice(-20);if(k.length<2)return '';const v=k.map(x=>h[x]),mx=Math.max(...v,1),mn=Math.min(...v,0),w=70,H=20,pts=v.map((y,i)=>(i/(v.length-1)*w).toFixed(1)+','+(H-2-(y-mn)/((mx-mn)||1)*(H-4)).toFixed(1)).join(' ');return '<svg width="'+w+'" height="'+H+'" style="vertical-align:middle"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="'+pts+'"/></svg>'}
+/* ---------- sync engine ---------- */
+async function syncAll(manual){
+ if(GB.busy)return;if(!TK){GB.err='Not connected to the backend yet.';chip();return}
+ GB.busy=true;GB.err='';chip();
+ try{let off=0,n=0,total=0;
+  for(;;){const j=await bk('adminExportAll',{offset:off,limit:5});if(!j.ok)throw new Error(/UNKNOWN|not defined/i.test((j.message||'')+j.error)?'The deployed backend is missing the full student export. Deploy the latest backend as a new version.':(j.message||j.error||'Could not load students'));
+   (j.students||[]).forEach(x=>addSt(x.email,x));n+=(j.students||[]).length;total=j.total||n;GB.prog='Loaded '+n+(total?' of '+total:'')+'…';chip();if(j.done||!(j.students||[]).length)break;off+=5;if(off>5000)break}
+  EX.gbHist=EX.gbHist||{};const dk=DK();allKeys().forEach(e=>{if(!(ST[e]&&ST[e].rec&&Object.keys(ST[e].rec).length))return;const s=row(e),v=s.overall!=null&&s.overall!==''?num(s.overall):null;if(v!=null)(EX.gbHist[e]=EX.gbHist[e]||{})[dk]=v});
+  await saveST();try{await pollLive()}catch(x){}
+  GB.last=Date.now();localStorage.setItem('cs_gb_last',String(GB.last));GB.prog='Recorded '+n+' student'+(n==1?'':'s');
+ }catch(e){GB.err=e.message||String(e)}
+ GB.busy=false;chip();if(cur==='gradebook')fill()}
+setInterval(()=>{if(document.hidden||!TK||GB.busy||!GB.auto||cur==='students')return;if(!GB.last||Date.now()-GB.last>120000)syncAll()},5000);
+window.addEventListener('focus',()=>{if(TK&&GB.auto&&!GB.busy&&cur!=='students'&&Date.now()-GB.last>60000)syncAll()});
+/* ---------- page ---------- */
+const $$=s=>document.querySelector(s);
+function chip(){const c=$$('#gb-chip');if(!c)return;const st=GB.busy?'busy':GB.err?'bad':TK&&GB.last?'ok':'';c.className='gb-chip '+st;c.innerHTML='<i></i>'+esc(GB.busy?(GB.prog||'Syncing…'):GB.err?GB.err:TK?(GB.last?'Recorded · last sync '+ago(GB.last):'Connected · not synced yet'):'Not connected');
+ const lg=$$('#gb-login');if(lg)lg.style.display=TK?'none':'flex'}
+function connInfo(){const u=bkUrl(),s=siteUrl(),w=$$('#gb-warn');if(!w)return;const short=x=>x?x.replace(/^https:\/\/script\.google\.com\/macros\/s\//,'').slice(0,14)+'…':'none';
+ $$('#gb-url').textContent='Backend in use: '+short(u);
+ if(s&&s!==u){w.style.display='block';w.innerHTML='<b>This admin is pointed at a different backend than the student site.</b> Students send their grades to the student site’s address, so this admin cannot see them until both use the same one. <button class="b mini p" id="gb-fix">Use the student site’s address</button>';$$('#gb-fix').onclick=()=>{BK.u=s;try{localStorage.setItem('cs_bk',JSON.stringify(BK))}catch(e){}TK='';sessionStorage.removeItem('cs_tk');localStorage.removeItem('cs_tk');GB.last=0;go('gradebook')}}
+ else w.style.display='none'}
+function build(){
+ cur='gradebook';$('#ttl').textContent=SECT.gradebook.t;document.querySelectorAll('nav button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='gradebook'));
+ const v=$('#view');v.innerHTML='';
+ v.innerHTML='<div class="gb-wrap"><div class="gb-hero"><small>Student site → admin</small><h2>Gradebook</h2><p>Every quiz mark, assessment, project status, checklist and activity the students record on the student site is pulled in here automatically and kept in this admin, so nothing needs to be entered by hand.</p></div>'
+  +'<div class="gb-card"><div class="gb-row"><span class="gb-chip" id="gb-chip"></span><span class="gb-dim" id="gb-url" style="font-size:12px"></span><span class="gb-sp"></span><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="gb-auto"> Record automatically every 2 min</label><button class="b p" id="gb-sync">Sync now</button></div>'
+  +'<div class="gb-row gb-tools" id="gb-login" style="margin-top:12px"><input type="password" id="gb-pw" placeholder="Admin password" autocomplete="current-password" style="min-width:220px"><button class="b p" id="gb-go">Connect to the backend</button></div><div class="gb-warn" id="gb-warn" style="display:none"></div></div>'
+  +'<div class="gb-kpis" id="gb-kpis"></div>'
+  +'<div class="gb-card"><div class="gb-row gb-tools"><input type="text" id="gb-q" placeholder="Search student name or email" style="min-width:240px"><select id="gb-f"><option value="all">All students</option><option value="risk">Overall below 60%</option><option value="quiet">No activity for 7 days</option><option value="missing">No full record yet</option></select><span class="gb-sp"></span><button class="b" id="gb-csv">Export grades (CSV)</button><button class="b" id="gb-json">Download full backup (JSON)</button></div></div>'
+  +'<div class="gb-grid"><table><thead id="gb-h"></thead><tbody id="gb-b"></tbody></table></div><p class="hint">Click a column to sort and a student to see every mark. Percentages are colour coded: green 90+, blue 80+, yellow 70+, orange 60+, red below 60.</p></div>';
+ const a=$$('#gb-auto');a.checked=GB.auto;a.onchange=()=>{GB.auto=a.checked;localStorage.setItem('cs_gb_auto',a.checked?'1':'0')};
+ $$('#gb-sync').onclick=()=>syncAll(true);
+ $$('#gb-go').onclick=async()=>{const b=$$('#gb-go');b.disabled=true;try{await bkLogin($$('#gb-pw').value);GB.err='';await syncAll(true)}catch(e){GB.err=e.message;chip()}b.disabled=false};
+ $$('#gb-pw').onkeydown=e=>{if(e.key==='Enter')$$('#gb-go').click()};
+ $$('#gb-q').oninput=e=>{GB.q=e.target.value;fill()};const f=$$('#gb-f');f.value=GB.f;f.onchange=()=>{GB.f=f.value;fill()};
+ $$('#gb-csv').onclick=exportCsv;$$('#gb-json').onclick=exportJson;
+ chip();connInfo();fill();if(TK&&(!GB.last||Date.now()-GB.last>60000))syncAll()}
+const COLS=[['name','Student'],['overall','Overall'],['lessons','Lessons'],['wq','Week quizzes'],['rd','Read Me quizzes'],['sc','Screencast quizzes'],['kc','Check Your Knowledge'],['p1','Phase 1'],['p2','Phase 2'],['subm','Projects submitted'],['work','Materials opened'],['act','Last active']];
+function fill(){
+ const ALL=allKeys().map(metrics),T=(getCtx().list||[]).length;let L=ALL.slice();
+ const q=GB.q.trim().toLowerCase();if(q)L=L.filter(m=>(m.name+' '+m.e).toLowerCase().includes(q));
+ if(GB.f==='risk')L=L.filter(m=>m.overall!=null&&m.overall<60);if(GB.f==='quiet')L=L.filter(m=>{const d=Date.parse(m.act);return !d||Date.now()-d>7*864e5});if(GB.f==='missing')L=L.filter(m=>!m.has);
+ const sv=VAL[GB.sort]||VAL.name;L.sort((a,b)=>{const x=sv(a),y=sv(b);return(x<y?-1:x>y?1:0)*GB.dir});
+ const have=ALL.filter(m=>m.has),ov=ALL.filter(m=>m.overall!=null),avg=ov.length?Math.round(ov.reduce((s,m)=>s+m.overall,0)/ov.length):null;
+ const qz=ALL.reduce((n,m)=>n+m.wq.n+m.rd.n+m.sc.n,0),sb=ALL.reduce((n,m)=>n+m.subm,0),risk=ov.filter(m=>m.overall<60).length;
+ const k=(n,l,c)=>'<div class="gb-kpi" style="--kc:'+c+'"><b>'+n+'</b><span>'+l+'</span></div>';
+ $$('#gb-kpis').innerHTML=k(ALL.length,'Students recorded','#2f6fed')+k(have.length,'With full records','#12b886')+k(avg==null?'–':avg+'%','Class average','#7c3aed')+k(qz,'Quiz results recorded','#f59f00')+k(sb,'Projects submitted','#ff7a2d')+k(risk,'Below 60%','#f04438');
+ $$('#gb-h').innerHTML='<tr>'+COLS.map(c=>'<th data-k="'+c[0]+'" class="'+(GB.sort===c[0]?'on':'')+'" data-d="'+(GB.dir>0?'▲':'▼')+'">'+c[1]+'</th>').join('')+'<th style="cursor:default">Trend</th></tr>';
+ $$('#gb-h').querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const kk=th.dataset.k;if(GB.sort===kk)GB.dir*=-1;else{GB.sort=kk;GB.dir=kk==='name'?1:-1}fill()});
+ const b=$$('#gb-b');b.innerHTML='';
+ if(!L.length){b.innerHTML='<tr><td colspan="'+(COLS.length+1)+'" style="text-align:center;padding:30px;color:var(--mut)">'+(ALL.length?'No students match this filter.':(TK?'Nothing recorded yet. Press Sync now.':'Connect to the backend above and every student record will load here.'))+'</td></tr>';return}
+ L.forEach(m=>{const tr=document.createElement('tr');tr.className='gbr';
+  tr.innerHTML='<td class="gb-nm"><b>'+esc(m.name)+'</b><span>'+esc(m.e)+(m.has?'':' · summary only')+'</span></td>'
+  +'<td>'+(m.overall==null?'<span class="gb-dim">–</span>':'<span class="gb-pct '+gc(m.overall)+'">'+Math.round(m.overall)+'%</span><span class="gb-sub">'+esc(m.letter)+'</span>')+'</td>'
+  +'<td>'+m.lessons+'/'+T+'</td><td>'+qcell(m.wq)+'</td><td>'+qcell(m.rd)+'</td><td>'+qcell(m.sc)+'</td>'
+  +'<td>'+(m.kc?'<span class="gb-pct g-a">5/5</span>':'<span class="gb-dim">0/5</span>')+'</td><td>'+acell(m.p1)+'</td><td>'+acell(m.p2)+'</td>'
+  +'<td>'+m.subm+(m.ck?'<span class="gb-sub">'+m.ck+' ticks</span>':'')+'</td><td>'+(m.watched+m.read+m.practice+m.materials)+'<span class="gb-sub">'+m.watched+' video · '+m.read+' read · '+m.practice+' practice · '+m.materials+' extra</span></td>'
+  +'<td>'+esc(m.act?ago(m.act):'never')+'</td><td>'+spark(m.e)+'</td>';
+  tr.onclick=()=>{GB.open[m.e]=!GB.open[m.e];fill()};b.append(tr);
+  if(GB.open[m.e]){const d=document.createElement('tr');d.className='gb-det';const c=document.createElement('td');c.colSpan=COLS.length+1;
+   const r=(ST[m.e]&&ST[m.e].rec)||{},wk=Object.keys(o(r.weekQuizzes)).sort((x,y)=>x-y);
+   c.innerHTML=(window.hmMarks?window.hmMarks(m.e):'')+'<ul><li><span>Saved inspiration pictures</span><b>'+m.pins+'</b></li><li><span>Project checklist ticks</span><b>'+m.ck+'</b></li>'+Object.entries(o(r.assignmentStatus)).map(([k,vv])=>'<li><span>Project: '+esc(k)+'</span><b>'+esc(vv)+'</b></li>').join('')+(wk.length?'':'')+'</ul>';
+   if(typeof openStu==='function'){const bt=document.createElement('button');bt.className='b mini p';bt.textContent='Open full student page';bt.onclick=ev=>{ev.stopPropagation();openStu(m.e)};c.append(bt)}
+   d.append(c);b.append(d)}});
+}
+const rowsForExport=()=>allKeys().map(metrics).sort((a,b)=>a.name.localeCompare(b.name));
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function exportCsv(){const H=['Name','Email','Overall %','Letter','Lessons done','Week quiz score','Week quiz total','Week quizzes taken','Read Me score','Read Me total','Read Me taken','Screencast score','Screencast total','Screencast taken','Check Your Knowledge (of 5)','Phase 1 score','Phase 1 total','Phase 2 score','Phase 2 total','Projects submitted','Project checklist ticks','Saved inspiration','Screencasts watched','Read Me read','Practice opened','Materials opened','Last active'];
+ const R=rowsForExport().map(m=>[m.name,m.e,m.overall==null?'':Math.round(m.overall),m.letter,m.lessons,fm(m.wq.a),fm(m.wq.b),m.wq.n,fm(m.rd.a),fm(m.rd.b),m.rd.n,fm(m.sc.a),fm(m.sc.b),m.sc.n,m.kc?5:0,m.p1?fm(m.p1.a):'',m.p1?fm(m.p1.b):'',m.p2?fm(m.p2.a):'',m.p2?fm(m.p2.b):'',m.subm,m.ck,m.pins,m.watched,m.read,m.practice,m.materials,m.act]);
+ dl('gradebook-'+DK()+'.csv','\ufeff'+[H].concat(R).map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function exportJson(){dl('student-records-'+DK()+'.json',JSON.stringify({exportedAt:new Date().toISOString(),students:ST,history:EX.gbHist||{}},null,1),'application/json')}
+SECT.gradebook={t:'Gradebook'};
+const prevGo=go;go=function(k){if(k==='gradebook')return build();return prevGo(k)};
+const nv=document.getElementById('nav'),grp=[...nv.querySelectorAll('.cs27-group')].find(x=>x.textContent.indexOf('Student operations')>-1)||[...nv.querySelectorAll('.cs27-group')].find(x=>x.textContent.indexOf('Overview')>-1);
+const nb=E('button',{textContent:'Gradebook'});nb.dataset.k='gradebook';nb.dataset.icon='▤';nb.onclick=()=>{try{if(typeof pvOn!=='undefined'){pvOn=false;$('#bpv').textContent='Preview'}}catch(e){}go('gradebook')};
+if(grp){if(grp.children[1])grp.children[1].before(nb);else grp.append(nb)}else nv.append(nb);
+window.__hmGradebook={syncAll,metrics,state:GB};
+}catch(e){console.error('Gradebook add-on failed',e)}})();
+</script>
+
 </body></html>
