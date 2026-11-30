@@ -9631,7 +9631,6 @@ function pjRender(a){
   +'<div class="pj-facts"><div class="pj-fact">'+pjI('star')+'<span><b>'+(a.marks||15)+'</b> marks</span></div>'
   +(due?'<div class="pj-fact '+due.cls+'">'+pjI('cal')+'<span><b>'+due.d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+'</b> · <em data-dx-count="'+hmEsc(id)+'">'+due.txt+'</em></span></div>':'')
   +(nChecks?'<div class="pj-fact">'+pjI('chk')+'<span><b data-pj-pn="'+hmEsc(id)+'">'+nDone+'/'+nChecks+'</b> checklist</span></div>':'')
-  +(a.group?'<div class="pj-fact">'+pjI('users')+'<span>Team of up to <b>'+(a.groupSize||4)+'</b></span></div>':'')
   +'</div></header>';
  /* ---------- inspiration board (first) ---------- */
  var body='';
@@ -9657,14 +9656,6 @@ function pjRender(a){
   var rows=a.rubric.map(function(l){ var p=String(l).split('|').map(function(x){ return x.trim(); }); return {n:p[0]||'',m:parseFloat(p[1])||0,d:p[2]||''}; }), tot=rows.reduce(function(s,r){ return s+r.m; },0)||1;
   body+='<section class="pj-sec" '+sec('rubric','Rubric')+'><div class="pj-sec-head"><div><span class="pj-eyebrow">How you are marked</span><h4>Rubric</h4></div><div class="pj-total"><b>'+tot+'</b><span>marks in total</span></div></div><div class="pj-rub">'
    +rows.map(function(r){ return '<div class="pj-crit"><div class="pj-crit-m"><b>'+r.m+'</b><span>marks</span></div><div class="pj-crit-t"><h5>'+hmEsc(r.n)+'</h5>'+(r.d?'<p>'+hmEsc(r.d)+'</p>':'')+'<div class="pj-crit-bar"><i style="width:'+Math.round(r.m/tot*100)+'%"></i></div></div></div>'; }).join('')+'</div></section>';
- }
- /* ---------- team ---------- */
- if(a.group){
-  var n=a.groupSize||4;
-  body+='<section class="pj-sec" '+sec('team','Team')+'><div class="pj-sec-head"><div><span class="pj-eyebrow">Group work</span><h4>Your group</h4><p>Up to '+n+' members. Saved to your account when you leave a box.</p></div></div>'
-   +'<label class="pj-field pj-gname"><span>Group name</span><input class="dx-in" data-dx-team="'+hmEsc(id)+'" data-k="name" placeholder="e.g. Team Inkwell" value="'+hmEsc(team.name)+'"></label>'
-   +'<div class="pj-members">'+Array.from({length:n},function(_,i){ return '<label class="pj-field pj-member"><i>'+(i+1)+'</i><input class="dx-in" data-dx-team="'+hmEsc(id)+'" data-k="m'+i+'" placeholder="Member '+(i+1)+(i?'':' (group leader)')+'" value="'+hmEsc(team['m'+i])+'"></label>'; }).join('')+'</div>'
-   +'<p class="pj-note">The whole group submits the same files, with every name on the reflection page.</p></section>';
  }
  /* ---------- file names ---------- */
  if(a.rich){
@@ -15365,6 +15356,35 @@ render();var gate=document.getElementById('signInGate');if(gate&&window.Mutation
 @keyframes pjSpin{to{transform:rotate(360deg)}}
 @keyframes pjPop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.pj *,.pjlb *{animation:none!important;transition:none!important}.pj-pin img{opacity:1;transform:none}}
+</style>
+
+<style id="hm-pin-files">
+/* Practice Files + Additional Materials: Pinterest-style masonry (scoped to these two grids only) */
+#practiceGrid,#materialsGrid{display:block!important;column-count:4;column-gap:14px;margin-top:18px}
+@media(max-width:1180px){#practiceGrid,#materialsGrid{column-count:3}}
+@media(max-width:720px){#practiceGrid,#materialsGrid{column-count:2;column-gap:10px}}
+#practiceGrid .media-card,#materialsGrid .media-card{position:relative;display:block;break-inside:avoid;margin:0 0 14px;border:0;border-radius:20px;overflow:hidden;background:var(--panel,#fff);box-shadow:0 2px 10px rgba(16,24,40,.09);transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s;animation:pjIn .5s both}
+@media(max-width:720px){#practiceGrid .media-card,#materialsGrid .media-card{margin-bottom:10px;border-radius:16px}}
+#practiceGrid .media-thumb,#materialsGrid .media-thumb{position:relative;aspect-ratio:auto;height:auto;padding:0;min-height:150px;background:linear-gradient(110deg,var(--line,#e3e7ee) 8%,var(--canvas,#f3f5f8) 18%,var(--line,#e3e7ee) 33%);background-size:200% 100%;animation:pjSh 1.5s linear infinite}
+#practiceGrid .thumb-poster,#materialsGrid .thumb-poster{position:relative;inset:auto;display:flex;min-height:150px;background:none!important;overflow:hidden}
+#practiceGrid .thumb-poster.no-thumb,#materialsGrid .thumb-poster.no-thumb{min-height:190px;background:linear-gradient(135deg,color-mix(in srgb,var(--card-accent) 22%,var(--panel,#fff)),color-mix(in srgb,var(--card-accent) 55%,var(--panel,#fff)))!important}
+#practiceGrid .thumb-poster img.thumb-preview,#materialsGrid .thumb-poster img.thumb-preview{position:static;display:block;width:100%;height:auto;object-fit:initial}
+#practiceGrid .thumb-poster::before,#materialsGrid .thumb-poster::before{display:none!important}
+#practiceGrid .thumb-poster::after,#materialsGrid .thumb-poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 35%,transparent 60%,rgba(0,0,0,.4));opacity:0;transition:opacity .25s;pointer-events:none}
+#practiceGrid .thumb-tag,#materialsGrid .thumb-tag{left:10px;top:10px;border-radius:99px;padding:5px 10px;background:rgba(17,24,39,.6);backdrop-filter:blur(6px);color:#fff;opacity:0;transition:opacity .2s}
+#practiceGrid .play-badge,#materialsGrid .play-badge{display:none}
+#practiceGrid .thumb-poster span.lbl,#materialsGrid .thumb-poster span.lbl{position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-40%);padding:10px 18px;border-radius:99px;background:#fff;color:#111827;font:800 13px Inter,sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.3);opacity:0;transition:.22s}
+#practiceGrid .media-thumb iframe,#materialsGrid .media-thumb iframe{position:static;display:block;width:100%;height:min(72vh,560px)}
+#practiceGrid .media-body,#materialsGrid .media-body{padding:11px 14px 13px;gap:6px}
+#practiceGrid .media-body b,#materialsGrid .media-body b{font:700 13.5px Poppins,Inter,sans-serif}
+#practiceGrid .media-body a,#materialsGrid .media-body a{font-size:12px}
+@media(hover:hover){
+ #practiceGrid .media-card:hover,#materialsGrid .media-card:hover{transform:translateY(-4px);box-shadow:0 18px 38px rgba(16,24,40,.22)}
+ #practiceGrid .thumb-poster:hover::after,#materialsGrid .thumb-poster:hover::after{opacity:1}
+ #practiceGrid .thumb-poster:hover span.lbl,#materialsGrid .thumb-poster:hover span.lbl{opacity:1;transform:translate(-50%,-50%)}
+ #practiceGrid .thumb-poster:hover .thumb-tag,#materialsGrid .thumb-poster:hover .thumb-tag{opacity:1}
+}
+@media(hover:none){#practiceGrid .thumb-tag,#materialsGrid .thumb-tag{opacity:1}#practiceGrid span.lbl,#materialsGrid span.lbl{display:none}}
 </style>
 
 </body>
