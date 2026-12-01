@@ -3148,7 +3148,7 @@ async function syncAll(manual){
   for(;;){const j=await bk('adminExportAll',{offset:off,limit:5});if(!j.ok)throw new Error(/UNKNOWN|not defined/i.test((j.message||'')+j.error)?'The deployed backend is missing the full student export. Deploy the latest backend as a new version.':(j.message||j.error||'Could not load students'));
    (j.students||[]).forEach(x=>addSt(x.email,x));n+=(j.students||[]).length;total=j.total||n;GB.prog='Loaded '+n+(total?' of '+total:'')+'…';chip();if(j.done||!(j.students||[]).length)break;off+=5;if(off>5000)break}
   EX.gbHist=EX.gbHist||{};const dk=DK();allKeys().forEach(e=>{if(!(ST[e]&&ST[e].rec&&Object.keys(ST[e].rec).length))return;const s=row(e),v=s.overall!=null&&s.overall!==''?num(s.overall):null;if(v!=null)(EX.gbHist[e]=EX.gbHist[e]||{})[dk]=v});
-  await saveST();try{await pollLive()}catch(x){}
+  if(window.__hmSnapAll)window.__hmSnapAll();await saveST();try{await pollLive()}catch(x){}
   GB.last=Date.now();localStorage.setItem('cs_gb_last',String(GB.last));GB.prog='Recorded '+n+' student'+(n==1?'':'s');
  }catch(e){GB.err=e.message||String(e)}
  GB.busy=false;chip();if(cur==='gradebook')fill()}
@@ -3203,6 +3203,7 @@ function fill(){
   if(GB.open[m.e]){const d=document.createElement('tr');d.className='gb-det';const c=document.createElement('td');c.colSpan=COLS.length+1;
    const r=(ST[m.e]&&ST[m.e].rec)||{},wk=Object.keys(o(r.weekQuizzes)).sort((x,y)=>x-y);
    c.innerHTML=(window.hmMarks?window.hmMarks(m.e):'')+'<ul><li><span>Saved inspiration pictures</span><b>'+m.pins+'</b></li><li><span>Project checklist ticks</span><b>'+m.ck+'</b></li>'+Object.entries(o(r.assignmentStatus)).map(([k,vv])=>'<li><span>Project: '+esc(k)+'</span><b>'+esc(vv)+'</b></li>').join('')+(wk.length?'':'')+'</ul>';
+   if(window.__hmResource){const eb=document.createElement('button');eb.className='b mini p';eb.style.marginRight='8px';eb.textContent='Edit marks quickly';eb.onclick=ev=>{ev.stopPropagation();window.__hmResource.open(m.e)};c.append(eb)}
    if(typeof openStu==='function'){const bt=document.createElement('button');bt.className='b mini p';bt.textContent='Open full student page';bt.onclick=ev=>{ev.stopPropagation();openStu(m.e)};c.append(bt)}
    d.append(c);b.append(d)}});
 }
@@ -3219,6 +3220,306 @@ const nb=E('button',{textContent:'Gradebook'});nb.dataset.k='gradebook';nb.datas
 if(grp){if(grp.children[1])grp.children[1].before(nb);else grp.append(nb)}else nv.append(nb);
 window.__hmGradebook={syncAll,metrics,state:GB};
 }catch(e){console.error('Gradebook add-on failed',e)}})();
+</script>
+
+<style id="hm-rs-css">
+.rs-wrap{display:grid;grid-template-columns:310px minmax(0,1fr);gap:14px;align-items:start}
+.rs-list{position:sticky;top:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 110px)}
+.rs-list input{margin:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:600 13px Inter,sans-serif}
+.rs-items{overflow:auto;flex:1}
+.rs-it{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-top:1px solid var(--line)}
+.rs-it:hover{background:var(--bg)}.rs-it.on{background:color-mix(in srgb,var(--acc) 12%,var(--panel));box-shadow:inset 3px 0 0 var(--acc)}
+.rs-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 12px Poppins,sans-serif}
+.rs-it b{display:block;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rs-it small{color:var(--mut);font-size:11px}
+.rs-it .gb-pct{margin-left:auto;min-width:46px;text-align:center}
+.rs-main{display:grid;gap:14px;min-width:0}
+.rs-head{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rs-head h3{margin:0;font:800 20px Poppins,sans-serif}.rs-head p{margin:2px 0 0;color:var(--mut);font-size:12.5px}
+.rs-big{margin-left:auto;text-align:center}.rs-big b{display:block;font:800 30px Poppins,sans-serif;line-height:1}.rs-big span{font-size:11px;color:var(--mut)}
+.rs-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rs-sec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.rs-sec h4{margin:0 0 10px;display:flex;align-items:center;gap:8px;font:800 14px Poppins,sans-serif}.rs-sec h4 .sp{flex:1}
+.rs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.rs-cell{border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--panel);transition:border-color .2s,background .2s}
+.rs-cell>span{display:block;font-size:11.5px;color:var(--mut);margin-bottom:6px;line-height:1.3}
+.rs-cell input[type=number]{width:78px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:700 13px Inter,sans-serif}
+.rs-cell select{padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:600 13px Inter,sans-serif;max-width:100%}
+.rs-cell label{display:inline-flex;gap:7px;align-items:center;font-size:12.5px;font-weight:600;margin-right:8px;cursor:pointer}
+.rs-cell.sv{border-color:#f59f00;background:color-mix(in srgb,#f59f00 8%,var(--panel))}
+.rs-cell.ok{border-color:#12b886;background:color-mix(in srgb,#12b886 10%,var(--panel))}
+.rs-cell.er{border-color:#f04438;background:color-mix(in srgb,#f04438 8%,var(--panel))}
+.rs-adj{display:grid;grid-template-columns:140px 1fr;gap:10px}.rs-adj input,.rs-adj textarea{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:500 13px Inter,sans-serif;width:100%}
+.rs-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.rs-bulk select,.rs-bulk input{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:600 13px Inter,sans-serif}
+.rs-bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px;display:none}.rs-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ffb25b);transition:width .2s}
+.rs-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#111827;color:#fff;padding:11px 18px;border-radius:99px;font:700 13px Inter,sans-serif;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+@media(max-width:900px){.rs-wrap{grid-template-columns:1fr}.rs-list{position:static;max-height:300px}}
+</style>
+<script id="hm-student-resource">
+/* ===== STUDENT RESOURCE: fast editor for every mark, status and note, saved to the live backend as you type ===== */
+(function(){try{
+const o=x=>x&&typeof x==='object'?x:{},$$=s=>document.querySelector(s),num=n=>{n=+n;return isFinite(n)?n:0};
+const RS={sel:'',cache:{},pend:{},undo:{},timers:{},notify:false,q:'',busy:false};
+const COL=['#2f6fed','#7c3aed','#12b886','#f59f00','#ef476f','#0ea5e9','#ff7a2d'];
+const hue=e=>COL[[...e].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length],ini=n=>String(n||'?').split(/[\s@.]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('');
+const gc=p=>p==null?'g-n':p>=90?'g-a':p>=80?'g-b':p>=70?'g-c':p>=60?'g-d':'g-f';
+const M=e=>window.__hmGradebook?window.__hmGradebook.metrics(e):{e,name:e,overall:null};
+function say(t){const d=document.createElement('div');d.className='rs-toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2600)}
+const catItems=c=>[].concat(...(c.cat||[]).map(s=>s.items));
+const findIt=(c,k)=>catItems(c).find(i=>i.k===k);
+/* ---------- load / save ---------- */
+async function loadEd(e,force){if(RS.cache[e]&&!force)return RS.cache[e];
+ const j=await bk('adminEditor',{email:e});if(!j.ok)throw new Error(j.message||j.error||'The deployed Apps Script backend does not include the progress editor. Deploy the latest backend as a new version, then reconnect.');
+ const keep=RS.cache[e];RS.cache[e]={cat:j.catalog,vals:j.vals};return RS.cache[e]}
+async function refreshRec(e){try{const j=await bk('adminResetPreview',{email:e});if(j.ok&&j.record){ST[e]=Object.assign(ST[e]||{email:e},{rec:j.record});await saveST()}}catch(x){}}
+function queue(e,it,nv){const c=RS.cache[e],old=c.vals[it.k];if(JSON.stringify(old)===JSON.stringify(nv))return;
+ const u=RS.undo[e]=RS.undo[e]||{};if(!(it.k in u))u[it.k]={k:it.k,v:old,label:it.label};
+ c.vals[it.k]=nv;(RS.pend[e]=RS.pend[e]||{})[it.k]={k:it.k,v:nv,label:it.label};cell(it.k,'sv');
+ clearTimeout(RS.timers[e]);RS.timers[e]=setTimeout(()=>flush(e),450)}
+async function flush(e){const p=RS.pend[e];if(!p||!Object.keys(p).length)return;RS.pend[e]={};const u=RS.undo[e]||{};RS.undo[e]={};const ed=Object.values(p),keys=ed.map(x=>x.k);
+ try{if(window.__hmSnap)window.__hmSnap(e,'Before edit',true);const j=await bk('adminApplyEdits',{email:e,edits:ed,notify:RS.notify});if(!j.ok)throw new Error(j.message||j.error||'Save failed');
+  RS.last={e,undo:keys.map(k=>u[k]).filter(Boolean)};keys.forEach(k=>cell(k,'ok'));
+  say('Saved '+ed.length+' change'+(ed.length==1?'':'s')+' · updating the gradebook…');
+  const[,]=await Promise.all([loadEd(e,true).catch(()=>0),refreshRec(e)]);
+  if(RS.sel===e){head();keys.forEach(k=>cell(k,'ok'));undoBtn()}
+  try{window.__hmGradebook&&cur==='gradebook'&&go('gradebook')}catch(x){}
+  setTimeout(()=>keys.forEach(k=>cell(k,'')),1400)
+ }catch(x){const c=RS.cache[e];keys.forEach(k=>{if(u[k]&&c)c.vals[k]=u[k].v});if(RS.sel===e){grid();}say('Not saved: '+x.message)}}
+async function undoLast(){const l=RS.last;if(!l||!l.undo.length)return;const e=l.e;
+ try{const j=await bk('adminApplyEdits',{email:e,edits:l.undo,notify:false});if(!j.ok)throw new Error(j.message||j.error);RS.last=null;await Promise.all([loadEd(e,true),refreshRec(e)]);if(RS.sel===e){head();grid();undoBtn()}say('Undone')}catch(x){say('Could not undo: '+x.message)}}
+/* ---------- drawing ---------- */
+function cell(k,st){const c=document.querySelector('.rs-cell[data-k="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"]');if(c){c.classList.remove('sv','ok','er');if(st)c.classList.add(st)}}
+function cellHTML(it,v){let h='<div class="rs-cell" data-k="'+esc(it.k)+'"><span>'+esc(it.label)+'</span>';v=v??(it.kind==='check'?false:it.kind==='checkscore'?{}:'');
+ if(it.kind==='check')h+='<label><input type="checkbox" data-f="done" '+(v?'checked':'')+'>'+(v?'Completed':'Not done')+'</label>';
+ else if(it.kind==='score')h+='<input type="number" data-f="score" min="0" max="'+it.max+'" step="0.5" value="'+(v??'')+'"> / '+it.max;
+ else if(it.kind==='checkscore')h+='<label><input type="checkbox" data-f="seen" '+(v.seen?'checked':'')+'>'+(v.seen?esc(it.seenLabel||'Done'):'Not yet')+'</label><input type="number" data-f="score" min="0" max="'+it.max+'" step="0.5" value="'+(v.score??'')+'"> / '+it.max;
+ else h+='<select data-f="status">'+['Not started','In progress','Submitted'].map(x=>'<option'+(x==v?' selected':'')+'>'+x+'</option>').join('')+'</select>';
+ return h+'</div>'}
+function head(){const e=RS.sel,m=M(e),h=$$('#rs-head');if(!h)return;const s=ST[e]||{};
+ h.innerHTML='<div class="rs-av" style="width:52px;height:52px;font-size:17px;background:'+hue(e)+'">'+esc(ini(m.name))+'</div><div><h3>'+esc(m.name)+'</h3><p>'+esc(e)+' · last active '+esc(m.act?(new Date(m.act)).toLocaleString():'never')+'</p></div>'
+  +'<div class="rs-big"><b>'+(m.overall==null?'–':Math.round(m.overall)+'%')+'</b><span>overall '+esc(m.letter||'')+'</span></div><div class="rs-big"><b>'+m.lessons+'</b><span>lessons done</span></div>'
+  +'<div class="rs-act" style="flex-basis:100%"><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="rs-nt" '+(RS.notify?'checked':'')+'> Tell the student when I change a mark</label><span class="gb-sp"></span>'
+  +'<button class="b" id="rs-undo" disabled>Undo last change</button><button class="b" id="rs-pull">Refresh from backend</button><button class="b" id="rs-msg">Send message</button><button class="b" id="rs-pw">Reset password</button><button class="b" id="rs-out">Sign out everywhere</button></div>';
+ $$('#rs-nt').onchange=ev=>RS.notify=ev.target.checked;$$('#rs-undo').onclick=undoLast;$$('#rs-pull').onclick=()=>pick(e,true);
+ $$('#rs-msg').onclick=async()=>{const t=prompt('Message for '+m.name);if(!t)return;const j=await bk('adminNotify',{email:e,title:'Message from your instructor',message:t});say(j.ok?'Message sent':'Could not send: '+(j.message||j.error))};
+ $$('#rs-pw').onclick=async()=>{if(!confirm('Reset the password for '+m.name+'? Progress is kept.'))return;const j=await bk('adminResetPassword',{email:e});say(j.ok?'Password reset':'Could not reset: '+(j.message||j.error))};
+ $$('#rs-out').onclick=async()=>{const j=await bk('adminSignOut',{email:e});say(j.ok?'Signed out everywhere':'Could not sign out: '+(j.message||j.error))};undoBtn()}
+function undoBtn(){const b=$$('#rs-undo');if(b)b.disabled=!(RS.last&&RS.last.e===RS.sel&&RS.last.undo.length)}
+function grid(){const e=RS.sel,c=RS.cache[e],box=$$('#rs-grid');if(!box||!c)return;
+ box.innerHTML=c.cat.map((sec,si)=>'<div class="rs-sec"><h4>'+esc(sec.title)+'<span class="sp"></span>'+(sec.bulk?'<button class="b mini" data-bk="'+si+'" data-v="1">Mark all done</button><button class="b mini" data-bk="'+si+'" data-v="0">Clear all</button>':'')+'</h4><div class="rs-grid">'+sec.items.map(it=>cellHTML(it,c.vals[it.k])).join('')+'</div></div>').join('');
+ box.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{c.cat[+b.dataset.bk].items.forEach(it=>queue(e,it,b.dataset.v=='1'));grid();c.cat[+b.dataset.bk].items.forEach(it=>cell(it.k,'sv'))});
+ box.querySelectorAll('[data-f]').forEach(inp=>{inp.onchange=()=>{const k=inp.closest('[data-k]').dataset.k,it=findIt(c,k),cur=c.vals[k],f=inp.dataset.f,sc=inp.value===''?null:Math.min(num(inp.value),it.max||99);let nv;
+   if(f==='done')nv=inp.checked;else if(f==='status')nv=inp.value;else if(f==='seen')nv={seen:inp.checked,score:o(cur).score??null};else nv=it.kind==='score'?sc:{seen:o(cur).seen||false,score:sc};
+   queue(e,it,nv);if(f==='done'||f==='seen'){const l=inp.closest('label');if(l)l.lastChild.textContent=inp.checked?(it.kind==='check'?'Completed':(it.seenLabel||'Done')):(it.kind==='check'?'Not done':'Not yet')}};
+   inp.onkeydown=ev=>{if(ev.key==='Enter'&&inp.type==='number'){ev.preventDefault();inp.dispatchEvent(new Event('change'));const all=[...box.querySelectorAll('input[type=number]')],i=all.indexOf(inp);(all[i+1]||inp).focus();(all[i+1]||inp).select&&(all[i+1]||inp).select()}}});
+ bulkFill()}
+function adj(){const e=RS.sel,s=ST[e]||{},b=$$('#rs-adj');if(!b)return;
+ b.innerHTML='<div class="rs-adj"><div><label>Teacher grade</label><input type="text" id="rs-tg" value="'+esc(s.teacherGrade||'')+'" placeholder="e.g. 85"></div><div><label>Note for this student</label><textarea id="rs-tn" rows="2" placeholder="Private note">'+esc(s.note||'')+'</textarea></div></div>';
+ const sv=async()=>{const x=ST[e]=ST[e]||{email:e};x.teacherGrade=$$('#rs-tg').value;x.note=$$('#rs-tn').value;await saveST();say('Teacher grade and note saved')};$$('#rs-tg').onchange=sv;$$('#rs-tn').onchange=sv}
+async function pick(e,force){RS.sel=e;drawList();const m=$$('#rs-main');m.style.opacity='.6';
+ try{await loadEd(e,force)}catch(x){m.style.opacity='1';$$('#rs-grid').innerHTML='<div class="gb-warn">'+esc(x.message)+'</div>';head();adj();return}
+ m.style.opacity='1';head();adj();grid()}
+function drawList(){const q=RS.q.trim().toLowerCase(),box=$$('#rs-items');if(!box)return;
+ const L=allKeys().map(M).filter(m=>!q||(m.name+' '+m.e).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+ box.innerHTML=L.map(m=>'<div class="rs-it'+(m.e===RS.sel?' on':'')+'" data-e="'+esc(m.e)+'"><div class="rs-av" style="background:'+hue(m.e)+'">'+esc(ini(m.name))+'</div><div style="min-width:0"><b>'+esc(m.name)+'</b><small>'+esc(m.e)+'</small></div><span class="gb-pct '+gc(m.overall)+'">'+(m.overall==null?'–':Math.round(m.overall)+'%')+'</span></div>').join('')||'<div style="padding:18px;color:var(--mut);font-size:13px">No students loaded yet. Open Gradebook and press Sync now.</div>';
+ box.querySelectorAll('.rs-it').forEach(r=>r.onclick=()=>pick(r.dataset.e))}
+/* ---------- class-wide update ---------- */
+function bulkFill(){const c=RS.cache[RS.sel]||Object.values(RS.cache)[0],b=$$('#rs-bulk');if(!b||!c)return;
+ const opts=[].concat(...c.cat.map(s=>s.items.map(i=>'<option value="'+esc(i.k)+'">'+esc(s.title+' · '+i.label)+'</option>'))).join('');
+ b.innerHTML='<div class="rs-bulk"><select id="rb-k" style="max-width:340px">'+opts+'</select><span id="rb-v"></span><select id="rb-a"><option value="all">All students</option><option value="risk">Only students below 60%</option><option value="shown">Only the students listed on the left</option></select><button class="b p" id="rb-go">Apply to class</button></div><div class="rs-bar" id="rb-bar"><i></i></div><p class="hint" id="rb-m">Example: set one quiz to 5/5 for everyone, mark a project submitted for a whole section, or clear one item. Marks are written to the live backend and logged in a backup.</p>';
+ const kk=$$('#rb-k'),draw=()=>{const it=findIt(c,kk.value);$$('#rb-v').innerHTML=!it?'':it.kind==='check'?'<select id="rb-x"><option value="1">Completed</option><option value="0">Not done</option></select>':it.kind==='score'?'<input id="rb-x" type="number" min="0" max="'+it.max+'" step="0.5" placeholder="Mark / '+it.max+'" style="width:130px">':it.kind==='checkscore'?'<select id="rb-s"><option value="1">'+esc(it.seenLabel||'Done')+'</option><option value="0">Not yet</option></select><input id="rb-x" type="number" min="0" max="'+it.max+'" step="0.5" placeholder="Mark / '+it.max+'" style="width:130px">':'<select id="rb-x">'+['Not started','In progress','Submitted'].map(x=>'<option>'+x+'</option>').join('')+'</select>'};kk.onchange=draw;draw();
+ $$('#rb-go').onclick=async()=>{const it=findIt(c,kk.value),xv=$$('#rb-x').value;let nv;
+  if(it.kind==='check')nv=xv==='1';else if(it.kind==='score'){if(xv==='')return say('Type a mark first');nv=Math.min(num(xv),it.max)}else if(it.kind==='checkscore')nv={seen:$$('#rb-s').value==='1',score:xv===''?null:Math.min(num(xv),it.max)};else nv=xv;
+  let L=allKeys().map(M);const a=$$('#rb-a').value;if(a==='risk')L=L.filter(m=>m.overall!=null&&m.overall<60);if(a==='shown'){const q=RS.q.trim().toLowerCase();L=L.filter(m=>!q||(m.name+' '+m.e).toLowerCase().includes(q))}
+  if(!L.length)return say('No students match');if(!confirm('Set “'+it.label+'” for '+L.length+' student'+(L.length==1?'':'s')+'? Each change is saved to the live backend.'))return;
+  const bar=$$('#rb-bar'),fill=bar.firstChild,msg=$$('#rb-m');bar.style.display='block';let i=0,ok=0,fail=0;
+  const worker=async()=>{while(i<L.length){const m=L[i++];try{const j=await bk('adminApplyEdits',{email:m.e,edits:[{k:it.k,v:nv,label:it.label}],notify:false});if(j.ok)ok++;else fail++}catch(x){fail++}fill.style.width=Math.round((ok+fail)/L.length*100)+'%';msg.textContent='Updated '+ok+' of '+L.length+(fail?' · '+fail+' failed':'')+'…'}};
+  await Promise.all([worker(),worker(),worker(),worker()]);RS.cache={};msg.textContent='Done. '+ok+' updated'+(fail?', '+fail+' failed':'')+'. Refreshing the gradebook…';
+  try{window.__hmGradebook&&await window.__hmGradebook.syncAll(true)}catch(x){}msg.textContent='Done. '+ok+' updated'+(fail?', '+fail+' failed':'')+'. Gradebook refreshed.';say('Updated '+ok+' student'+(ok==1?'':'s')+(fail?' · '+fail+' failed':'')+' · gradebook refreshed');drawList();if(RS.sel)pick(RS.sel,true)}}
+/* ---------- page ---------- */
+function build(email){
+ cur='resource';$('#ttl').textContent=SECT.resource.t;document.querySelectorAll('nav button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='resource'));
+ const v=$('#view');v.innerHTML='<div class="gb-wrap"><div class="gb-hero"><small>Edit anything in seconds</small><h2>Student resource</h2><p>Pick a student and change any quiz mark, assessment, checklist or project status. Every change is saved to the live backend as you type, the gradebook updates straight away, and you can undo the last change.</p></div>'
+  +(TK?'':'<div class="gb-card"><div class="gb-row gb-tools"><input type="password" id="rs-pw0" placeholder="Admin password" style="min-width:220px"><button class="b p" id="rs-go0">Connect to the backend</button><span class="gb-dim" id="rs-m0" style="font-size:12.5px"></span></div></div>')
+  +'<div class="rs-wrap"><aside class="rs-list"><input type="text" id="rs-q" placeholder="Search students (press / to jump here)"><div class="rs-items" id="rs-items"></div></aside>'
+  +'<section class="rs-main" id="rs-main"><div class="rs-head" id="rs-head"><p style="margin:0;color:var(--mut)">Choose a student on the left.</p></div><div class="rs-sec"><h4>Teacher adjustment</h4><div id="rs-adj"></div></div><div id="rs-grid"></div><div class="rs-sec"><h4>Update the whole class at once</h4><div id="rs-bulk"><p class="hint" style="margin:0">Select a student first so the list of marks can load.</p></div></div></section></div></div>';
+ const q=$$('#rs-q');q.oninput=()=>{RS.q=q.value;drawList()};
+ q.onkeydown=ev=>{if(ev.key==='Enter'){const f=document.querySelector('#rs-items .rs-it');if(f)f.click()}};
+ const g=$$('#rs-go0');if(g)g.onclick=async()=>{try{await bkLogin($$('#rs-pw0').value);try{window.__hmGradebook&&await window.__hmGradebook.syncAll(true)}catch(x){}build(RS.sel)}catch(x){$$('#rs-m0').textContent=x.message}};
+ drawList();if(email)pick(email);else if(RS.sel)pick(RS.sel)}
+document.addEventListener('keydown',ev=>{if(cur!=='resource')return;const t=ev.target,typing=/INPUT|TEXTAREA|SELECT/.test(t.tagName);
+ if(ev.key==='/'&&!typing){ev.preventDefault();const q=$$('#rs-q');q&&q.focus()}
+ if((ev.key==='ArrowDown'||ev.key==='ArrowUp')&&(t.id==='rs-q'||!typing)&&ev.altKey!==true){const r=[...document.querySelectorAll('#rs-items .rs-it')],i=r.findIndex(x=>x.classList.contains('on'));const n=r[Math.max(0,Math.min(r.length-1,i+(ev.key==='ArrowDown'?1:-1)))];if(n){ev.preventDefault();n.click();n.scrollIntoView({block:'nearest'})}}});
+SECT.resource={t:'Student resource'};
+const prev=go;go=function(k){if(k==='resource')return build();return prev(k)};
+const nv=document.getElementById('nav'),gb=nv.querySelector('button[data-k="gradebook"]'),nb=E('button',{textContent:'Student resource'});nb.dataset.k='resource';nb.dataset.icon='✎';
+nb.onclick=()=>{try{if(typeof pvOn!=='undefined'){pvOn=false;$('#bpv').textContent='Preview'}}catch(e){}go('resource')};
+if(gb)gb.after(nb);else nv.append(nb);
+window.__hmResource={open:e=>build(e)};
+}catch(e){console.error('Student resource add-on failed',e)}})();
+</script>
+
+<style id="hm-lib-css">
+.lb-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lb-tabs{display:inline-flex;gap:3px;padding:4px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+.lb-tabs button{border:0;background:transparent;color:var(--mut);font:700 13px Inter,sans-serif;padding:8px 16px;border-radius:99px;cursor:pointer}
+.lb-tabs button.on{background:var(--ink,#1a1d24);color:var(--panel)}
+.lb-tabs b{margin-left:6px;font-size:11px;background:var(--bg);color:var(--ink);padding:2px 7px;border-radius:99px}
+.lb-add textarea{width:100%;min-height:92px;padding:11px 13px;border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);color:inherit;font:500 13px ui-monospace,Menlo,monospace}
+.lb-masonry{column-count:4;column-gap:12px}
+@media(max-width:1200px){.lb-masonry{column-count:3}}@media(max-width:800px){.lb-masonry{column-count:2}}@media(max-width:480px){.lb-masonry{column-count:1}}
+.lb-card{break-inside:avoid;margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(16,24,40,.06);transition:box-shadow .2s,transform .2s}
+.lb-card:hover{box-shadow:0 12px 28px rgba(16,24,40,.16)}
+.lb-card.drag{opacity:.45}.lb-card.over{outline:3px solid var(--acc);outline-offset:-3px}
+.lb-img{background:var(--bg);min-height:120px;cursor:grab}.lb-img img{display:block;width:100%;height:auto}
+.lb-img .miss{padding:34px 10px;text-align:center;font-size:12px;color:var(--mut)}
+.lb-bar{padding:9px 10px;display:grid;gap:7px}
+.lb-row1{display:flex;gap:7px;align-items:center}.lb-n{flex:none;font:800 11px Inter,sans-serif;background:var(--bg);border-radius:99px;padding:4px 8px;color:var(--mut)}
+.lb-label{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:inherit;font:700 12.5px Inter,sans-serif}
+.lb-btns{display:flex;gap:5px;flex-wrap:wrap}.lb-btns button,.lb-btns a{flex:1;min-width:34px;text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;font:700 12px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.lb-btns button:hover,.lb-btns a:hover{border-color:var(--acc);color:var(--acc)}.lb-btns .x:hover{border-color:#f04438;color:#f04438}
+.rc-snap{display:grid;grid-template-columns:minmax(150px,1.2fr) repeat(3,minmax(70px,.6fr)) auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:12.5px}
+.rc-snap:first-child{border-top:0}.rc-snap small{display:block;color:var(--mut);font-size:11px}
+.rc-snap .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rc-tb{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}.rc-tb th,.rc-tb td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left}.rc-tb th{font-size:11px;text-transform:uppercase;color:var(--mut)}
+.rc-tb td:nth-child(3){color:#c92a2a}.rc-tb td:nth-child(4){color:#087f5b;font-weight:800}
+@media(max-width:800px){.rc-snap{grid-template-columns:1fr 1fr}.rc-snap .acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+<script id="hm-library-recovery">
+/* ===== LIBRARY (practice files + materials), PULL EVERYTHING, AUTOMATIC BACKUPS AND RECOVERY ===== */
+(function(){try{
+const o=x=>x&&typeof x==='object'?x:{},$$=s=>document.querySelector(s),num=n=>{n=+n;return isFinite(n)?n:0};
+const say=t=>{const d=document.createElement('div');d.className='rs-toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),3200)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const when=t=>{const d=new Date(t);return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const agoS=t=>{const m=(Date.now()-new Date(t))/6e4;return m<2?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
+/* ---------- pull everything from the student site ---------- */
+async function pullAll(setMsg){const m=t=>{setMsg&&setMsg(t)};const out=[];
+ if(typeof dirty!=='undefined'&&dirty&&!confirm('You have unpublished changes in the editor. Pulling the student site replaces them. Continue?'))return;
+ m('Reading the student site from GitHub…');
+ try{if(typeof LS!=='undefined'&&LS&&LS.t){const before=typeof src==='string'?src.length:0;await pull();out.push(typeof src==='string'&&src.length>50000?'Student site loaded ('+Math.round(src.length/1024)+' KB)':'Student site could not be read')}else out.push('GitHub is not connected, so the site content was not pulled (add your token on the Connect & publish page)')}catch(e){out.push('Student site: '+e.message)}
+ m('Pulling every student record…');
+ try{if(!TK)out.push('Students: not connected to the backend yet');else{await window.__hmGradebook.syncAll(true);const g=window.__hmGradebook.state;out.push(g.err?'Students: '+g.err:'All student records pulled and backed up')}}catch(e){out.push('Students: '+e.message)}
+ m(out.join(' · '));say(out.join(' · '));return out}
+window.__hmPullAll=pullAll;
+/* ---------- LIBRARY ---------- */
+const LB={tab:'practice',q:'',undo:[]};
+const NAME={practice:{t:'Practice files',p:'Practice File'},materials:{t:'Additional materials',p:'Material'}};
+const list=()=>{D[LB.tab]=D[LB.tab]||[];return D[LB.tab]};
+const thumb=id=>'https://drive.google.com/thumbnail?id='+id+'&sz=w500',alt=id=>'https://lh3.googleusercontent.com/d/'+id+'=w500';
+const ids=t=>{const s=new Set(),r=[];String(t).replace(/(?:\/d\/|[?&]id=|\/folders\/)([\w-]{20,})|(?:^|[\s,;])([\w-]{28,})(?=$|[\s,;])/g,(a,x,y)=>{const i=x||y;if(i&&!s.has(i)){s.add(i);r.push(i)}return a});return r};
+function change(fn){LB.undo.push(JSON.stringify({p:D.practice||[],m:D.materials||[]}));if(LB.undo.length>25)LB.undo.shift();fn();mark(true);lbDraw()}
+function lbDraw(){const L=list(),q=LB.q.trim().toLowerCase(),g=$$('#lb-grid');if(!g)return;
+ document.querySelectorAll('.lb-tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.t===LB.tab);b.querySelector('b').textContent=(D[b.dataset.t]||[]).length});
+ const u=$$('#lb-undo');if(u)u.disabled=!LB.undo.length;
+ g.innerHTML=L.map((it,i)=>({it,i})).filter(x=>!q||(x.it.label+' '+x.it.id).toLowerCase().includes(q)).map(({it,i})=>'<div class="lb-card" draggable="true" data-i="'+i+'"><div class="lb-img"><img loading="lazy" alt="" src="'+thumb(it.id)+'" data-a="'+alt(it.id)+'" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=this.dataset.a}else{this.outerHTML=\'<div class=miss>No preview. Check sharing is Anyone with the link.</div>\'}"></div><div class="lb-bar"><div class="lb-row1"><span class="lb-n">#'+(i+1)+'</span><input class="lb-label" data-i="'+i+'" value="'+esc(it.label||'')+'" placeholder="Name"></div><div class="lb-btns"><button data-a="top" data-i="'+i+'" title="Move to the top">⤒</button><button data-a="up" data-i="'+i+'" title="Move earlier">▲</button><button data-a="dn" data-i="'+i+'" title="Move later">▼</button><a href="https://drive.google.com/file/d/'+esc(it.id)+'/view" target="_blank" rel="noopener" title="Open in Drive">↗</a><button class="x" data-a="del" data-i="'+i+'" title="Remove">✕</button></div></div></div>').join('')||'<p class="hint">Nothing here yet. Paste Drive links above to add files.</p>';
+ $$('#lb-count').textContent=L.length+' file'+(L.length==1?'':'s')}
+function lbBuild(){cur='library';$('#ttl').textContent=SECT.library.t;document.querySelectorAll('nav button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='library'));
+ const v=$('#view');v.innerHTML='<div class="gb-wrap"><div class="gb-hero"><small>Everything students open</small><h2>Resources &amp; materials</h2><p>Add, rename, reorder and remove the practice files and additional materials. Paste any number of Drive links at once. When you are happy, publish and every student sees the new order.</p></div>'
+ +'<div class="gb-card"><div class="lb-top"><div class="lb-tabs"><button data-t="practice">Practice files<b>0</b></button><button data-t="materials">Additional materials<b>0</b></button></div><input type="text" id="lb-q" placeholder="Search by name" style="padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;min-width:200px"><span class="gb-dim" id="lb-count" style="font-size:12.5px"></span><span class="gb-sp"></span><button class="b" id="lb-undo" disabled>Undo</button><button class="b" id="lb-ren">Renumber names</button><button class="b" id="lb-pull">Pull latest from student site</button><button class="b p" id="lb-pub">Publish to student site</button></div><p class="hint" id="lb-msg" style="margin:10px 0 0"></p></div>'
+ +'<div class="gb-card lb-add"><b style="font-size:13.5px">Add files</b><p class="hint" style="margin:4px 0 8px">Paste Google Drive links or file IDs, one per line or separated by commas. Duplicates are skipped.</p><textarea id="lb-ta" placeholder="https://drive.google.com/file/d/…/view?usp=drive_link"></textarea><div class="gb-row" style="margin-top:8px"><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="radio" name="lb-where" value="top" checked> Add to the top</label><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="radio" name="lb-where" value="end"> Add to the end</label><span class="gb-sp"></span><button class="b p" id="lb-addgo">Add these files</button></div></div>'
+ +'<div class="lb-masonry" id="lb-grid"></div><p class="hint">Drag a picture to reorder it, or use the arrows. Changes stay in the editor until you press Publish. Files must be shared as “Anyone with the link” so students can see them.</p></div>';
+ document.querySelectorAll('.lb-tabs button').forEach(b=>b.onclick=()=>{LB.tab=b.dataset.t;lbDraw()});
+ $$('#lb-q').oninput=e=>{LB.q=e.target.value;lbDraw()};$$('#lb-undo').onclick=()=>{const s=LB.undo.pop();if(!s)return;const x=JSON.parse(s);D.practice=x.p;D.materials=x.m;mark(true);lbDraw()};
+ $$('#lb-ren').onclick=()=>{if(confirm('Rename every '+NAME[LB.tab].t.toLowerCase()+' item to “'+NAME[LB.tab].p+' 1, 2, 3…” in the current order?'))change(()=>list().forEach((it,i)=>it.label=NAME[LB.tab].p+' '+(i+1)))};
+ $$('#lb-addgo').onclick=()=>{const found=ids($$('#lb-ta').value),L=list(),have=new Set(L.map(x=>x.id)),add=found.filter(i=>!have.has(i));if(!found.length)return say('No Drive links found');
+  const top=document.querySelector('input[name=lb-where]:checked').value==='top',start=top?0:L.length;
+  change(()=>{const items=add.map((id,k)=>({id,label:NAME[LB.tab].p+' '+(L.length+k+1)}));if(top)L.unshift(...items);else L.push(...items)});
+  $$('#lb-ta').value='';$$('#lb-msg').textContent='Added '+add.length+' file'+(add.length==1?'':'s')+(found.length-add.length?' · skipped '+(found.length-add.length)+' already in the list':'')+'. Press Publish when ready.'};
+ $$('#lb-pull').onclick=async()=>{await pullAll(t=>$$('#lb-msg').textContent=t);lbDraw()};
+ $$('#lb-pub').onclick=async()=>{if(typeof push!=='function')return say('Publishing is not available here');$$('#lb-msg').textContent='Publishing to GitHub…';try{await push()}catch(e){}$$('#lb-msg').textContent=dirty?'Not published yet. Open Connect & publish to see why.':'Published. Students see the new lists after they refresh.'};
+ const g=$$('#lb-grid');
+ g.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i,L=list(),a=b.dataset.a;
+  change(()=>{if(a==='del'){L.splice(i,1)}else if(a==='top'){L.unshift(...L.splice(i,1))}else if(a==='up'&&i>0){[L[i-1],L[i]]=[L[i],L[i-1]]}else if(a==='dn'&&i<L.length-1){[L[i+1],L[i]]=[L[i],L[i+1]]}})});
+ g.addEventListener('change',e=>{const t=e.target.closest('.lb-label');if(!t)return;list()[+t.dataset.i].label=t.value;mark(true)});
+ let from=-1;g.addEventListener('dragstart',e=>{const c=e.target.closest('.lb-card');if(!c)return;from=+c.dataset.i;c.classList.add('drag');try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(from))}catch(x){}});
+ g.addEventListener('dragend',e=>{document.querySelectorAll('.lb-card').forEach(c=>c.classList.remove('drag','over'))});
+ g.addEventListener('dragover',e=>{const c=e.target.closest('.lb-card');if(c){e.preventDefault();document.querySelectorAll('.lb-card.over').forEach(x=>x.classList.remove('over'));c.classList.add('over')}});
+ g.addEventListener('drop',e=>{const c=e.target.closest('.lb-card');if(!c||from<0)return;e.preventDefault();const to=+c.dataset.i;if(to!==from)change(()=>{const L=list();L.splice(to,0,...L.splice(from,1))});from=-1});
+ lbDraw()}
+/* ---------- AUTOMATIC BACKUPS ---------- */
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h};
+function snap(e,why,force){const r=ST[e]&&ST[e].rec;if(!r||!Object.keys(r).length)return false;const str=JSON.stringify(r),h=hash(str);EX.snaps=EX.snaps||{};const a=EX.snaps[e]=EX.snaps[e]||[];
+ if(a[0]&&a[0].h===h)return false;const auto=!why||why==='Auto sync';
+ if(auto&&!force){const la=a.find(x=>x.why==='Auto sync');if(la&&Date.now()-new Date(la.t)<6*3600000)return false}
+ a.unshift({t:new Date().toISOString(),h,why:why||'Auto sync',rec:JSON.parse(str)});
+ let n=0;for(let i=a.length-1;i>=0;i--){if(a[i].why==='Auto sync'){n++}}let drop=n-28;for(let i=a.length-1;i>=0&&drop>0;i--){if(a[i].why==='Auto sync'){a.splice(i,1);drop--}}
+ if(a.length>60)a.length=60;return true}
+window.__hmSnap=(e,why,force)=>snap(e,why,force);
+window.__hmSnapAll=()=>{let n=0;allKeys().forEach(e=>{if(snap(e,'Auto sync'))n++});return n};
+/* ---------- RECOVERY ---------- */
+const SN={sel:'',q:''};
+const show=v=>v&&typeof v==='object'?(v.seen?'seen':'not seen')+(v.score!=null?' · '+v.score:''):v===true?'Done':v===false?'Not done':v==null?'—':String(v);
+async function planR(e,rec){const j=await bk('adminEditor',{email:e});if(!j.ok)throw new Error(j.message||j.error||'The deployed backend has no progress editor. Deploy the latest backend as a new version, then reconnect.');
+ const wq=rec.weekQuizzes||{},cq=rec.contentQuizzes||{},rd=cq.reading||{},sc=cq.screencasts||{},pa=rec.phaseAssessments||{},as=rec.assignmentStatus||{},done=new Set(rec.completed||[]),seenR=new Set(rec.readingSeen||[]),vc=rec.videoConfirmed||{},seenS=new Set(rec.seenScreencasts||[]);
+ const items=[];let skipped=0;
+ (j.catalog||[]).forEach(sec=>(sec.items||[]).forEach(it=>{const ctx=(String(sec.title)+' '+it.label+' '+it.k).toLowerCase(),toks=String(it.k).split(/[^A-Za-z0-9_-]+/).filter(Boolean);let key=toks[toks.length-1]||'';if(toks.length===1)key=key.replace(/^(day|lesson|wq|weekquiz|rq|cq|read|cast|phase|assign|project)[_-]?(?=\d)/i,'');let cat=null,want;
+  if(/phase/.test(ctx))cat='pa';else if(/week/.test(ctx)&&/quiz/.test(ctx))cat='wq';else if(/read ?me|reading/.test(ctx))cat='rd';else if(/screencast|video|recording/.test(ctx))cat='sc';else if(/project|assign|submission/.test(ctx))cat='as';else if(/day|lesson|complet/.test(ctx))cat='ls';
+  if(!cat||!key){skipped++;return}const sco=x=>x[key]&&x[key].score!=null?x[key].score:null;
+  if(it.kind==='check')want=cat==='ls'?done.has(key):cat==='rd'?seenR.has(key):cat==='sc'?(!!vc[key]||seenS.has(key)):null;
+  else if(it.kind==='score')want=cat==='wq'?sco(wq):cat==='rd'?sco(rd):cat==='sc'?sco(sc):cat==='pa'?sco(pa):null;
+  else if(it.kind==='checkscore')want=cat==='rd'?{seen:seenR.has(key),score:sco(rd)}:cat==='sc'?{seen:!!vc[key]||seenS.has(key),score:sco(sc)}:null;
+  else want=cat==='as'?(as[key]&&(as[key].status||as[key])||'Not started'):null;
+  if(want===null||want===undefined){skipped++;return}const cv=(j.vals||{})[it.k];if(JSON.stringify(cv)===JSON.stringify(want))return;items.push({k:it.k,label:it.label,sec:sec.title,cur:cv,want})}));
+ return{items,skipped}}
+async function notifyOut(e,opts){if(opts.notify){try{await bk('adminNotify',{email:e,title:'Your progress was restored',message:'Your instructor restored your saved progress. Keep the site open for a minute, or refresh the page, to see it.'})}catch(x){}}
+ if(opts.signout){try{await bk('adminSignOut',{email:e})}catch(x){}}}
+async function applyPlan(e,items,opts,rec){const j=await bk('adminApplyEdits',{email:e,edits:items.map(x=>({k:x.k,v:x.want,label:x.label})),notify:false});if(!j.ok)throw new Error(j.message||j.error||'Restore failed');
+ const chk=await planR(e,rec),still=chk.items.filter(x=>items.some(y=>y.k===x.k)).length;await notifyOut(e,opts);
+ try{const r=await bk('adminResetPreview',{email:e});if(r.ok&&r.record){ST[e]=Object.assign(ST[e]||{email:e},{rec:r.record});snap(e,'After restore',true);await saveST()}}catch(x){}
+ return{applied:j.count??items.length,confirmed:items.length-still,still}}
+function review(box,e,s){box.innerHTML='<p class="hint">Reading the live record…</p>';
+ planR(e,s.rec).then(plan=>{const items=plan.items;box.innerHTML='';
+  if(!items.length){box.innerHTML='<p class="hint">Nothing to change. The live record already matches this backup'+(plan.skipped?' ('+plan.skipped+' editor items could not be matched and are left alone).':'.')+'</p>';return}
+  items.forEach(x=>x.on=true);const t=document.createElement('table');t.className='rc-tb';t.innerHTML='<tr><th></th><th>Item</th><th>Live now</th><th>After restore</th></tr>'+items.map((x,i)=>'<tr><td><input type="checkbox" data-i="'+i+'" checked></td><td>'+esc(x.sec+' · '+x.label)+'</td><td>'+esc(show(x.cur))+'</td><td>'+esc(show(x.want))+'</td></tr>').join('');
+  t.onchange=ev=>{const c=ev.target.closest('[data-i]');if(c)items[+c.dataset.i].on=c.checked};
+  const ctl=document.createElement('div');ctl.className='gb-row';ctl.style.marginTop='8px';
+  ctl.innerHTML='<label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="rc-n" checked> Tell the student</label><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="rc-s"> Sign them out so they reload the restored data</label><span class="gb-sp"></span><button class="b p" id="rc-go">Restore to the live site</button>';
+  const msg=document.createElement('p');msg.className='hint';msg.textContent=items.length+' item'+(items.length==1?'':'s')+' will change. Students receive restored data automatically within a minute if the site is open, or the next time they sign in.';
+  box.append(msg,t,ctl);
+  ctl.querySelector('#rc-go').onclick=async()=>{const ch=items.filter(x=>x.on);if(!ch.length)return;if(!confirm('Restore '+ch.length+' item(s) for '+e+' on the live backend?'))return;const b=ctl.querySelector('#rc-go');b.disabled=true;b.textContent='Restoring…';
+   try{snap(e,'Before restore',true);const r=await applyPlan(e,ch,{notify:ctl.querySelector('#rc-n').checked,signout:ctl.querySelector('#rc-s').checked},s.rec);box.innerHTML='<p style="color:#087f5b;font-weight:700">Restored '+r.applied+' item(s). '+(r.still?r.still+' could not be confirmed, check the student page.':'All of them are confirmed on the live backend.')+'</p>';say('Restored '+r.applied+' item(s) for '+e)}catch(x){b.disabled=false;b.textContent='Restore to the live site';say('Not restored: '+x.message)}}
+ }).catch(x=>{box.innerHTML='<div class="gb-warn">'+esc(x.message)+'</div>'})}
+function stats(e,rec){const s=ST[e]||(ST[e]={email:e}),keep=s.rec;s.rec=rec;let m={};try{m=window.__hmGradebook.metrics(e)}catch(x){}s.rec=keep;return m}
+function snDraw(){const L=allKeys().map(e=>({e,n:((EX.snaps||{})[e]||[]).length,name:(ST[e]&&ST[e].name)||e})).filter(x=>{const q=SN.q.trim().toLowerCase();return !q||(x.name+' '+x.e).toLowerCase().includes(q)}).sort((a,b)=>a.name.localeCompare(b.name));
+ const box=$$('#sn-items');if(!box)return;
+ box.innerHTML=L.map(x=>'<div class="rs-it'+(x.e===SN.sel?' on':'')+'" data-e="'+esc(x.e)+'"><div class="rs-av" style="background:#7c3aed">'+esc(String(x.name).split(/[\s@.]+/).filter(Boolean).slice(0,2).map(y=>y[0].toUpperCase()).join(''))+'</div><div style="min-width:0"><b>'+esc(x.name)+'</b><small>'+esc(x.e)+'</small></div><span class="gb-pct '+(x.n?'g-b':'g-n')+'">'+x.n+'</span></div>').join('')||'<div style="padding:18px;color:var(--mut);font-size:13px">No students yet. Press Pull everything.</div>';
+ box.querySelectorAll('.rs-it').forEach(r=>r.onclick=()=>{SN.sel=r.dataset.e;snDraw()});
+ const p=$$('#sn-main');if(!SN.sel){p.innerHTML='<div class="rs-sec"><p class="hint" style="margin:0">Choose a student to see their saved backups.</p></div>';return}
+ const e=SN.sel,A=(EX.snaps||{})[e]||[];p.innerHTML='<div class="rs-sec"><h4>'+esc((ST[e]&&ST[e].name)||e)+'<span class="sp"></span><button class="b mini" id="sn-now">Back up now</button></h4>'+(A.length?'':'<p class="hint">No backups for this student yet. Press Pull everything, or Back up now.</p>')+'<div id="sn-l"></div></div>';
+ $$('#sn-now').onclick=async()=>{if(snap(e,'Manual',true)){await saveST();say('Backup saved')}else say('Nothing has changed since the last backup');snDraw()};
+ const l=$$('#sn-l');A.forEach((s,i)=>{const m=stats(e,s.rec),row=document.createElement('div');row.className='rc-snap';
+  row.innerHTML='<div><b>'+esc(when(s.t))+'</b><small>'+esc(agoS(s.t))+' · '+esc(s.why)+'</small></div><div>'+(m.overall==null?'–':Math.round(m.overall)+'%')+'<small>overall</small></div><div>'+num(m.lessons)+'<small>lessons</small></div><div>'+(num(m.wq&&m.wq.n)+num(m.rd&&m.rd.n)+num(m.sc&&m.sc.n))+'<small>quizzes</small></div><div class="acts"><button class="b mini p" data-a="r">Review &amp; restore</button><button class="b mini" data-a="d">Download</button><button class="b mini" data-a="x">Delete</button></div><div class="rc-out" style="grid-column:1/-1"></div>';
+  row.querySelector('[data-a=r]').onclick=()=>review(row.querySelector('.rc-out'),e,s);
+  row.querySelector('[data-a=d]').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({email:e,savedAt:s.t,record:s.rec},null,1)],{type:'application/json'}));a.download='backup-'+e.replace(/[^a-z0-9@._-]/gi,'_')+'-'+s.t.slice(0,10)+'.json';a.click()};
+  row.querySelector('[data-a=x]').onclick=async()=>{if(!confirm('Delete this backup?'))return;A.splice(i,1);await saveST();snDraw()};l.append(row)})}
+function snBuild(){cur='recovery';$('#ttl').textContent='Recovery centre';document.querySelectorAll('nav button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==='recovery'));
+ const tot=Object.values(EX.snaps||{}).reduce((n,a)=>n+a.length,0),cov=Object.keys(EX.snaps||{}).filter(e=>EX.snaps[e].length).length;
+ const v=$('#view');v.innerHTML='<div class="gb-wrap"><div class="gb-hero"><small>Never lose a mark</small><h2>Recovery centre</h2><p>Every time the admin pulls the student records it keeps a backup of each student (a new automatic one every 6 hours for a week, plus one before every edit or restore). Pick a student, review what a backup would change, and restore it to the live site. Students receive their restored data on their own.</p></div>'
+ +'<div class="gb-card"><div class="gb-row"><span class="gb-chip ok"><i></i>'+tot+' backups · '+cov+' students covered</span><span class="gb-dim" id="sn-m" style="font-size:12.5px"></span><span class="gb-sp"></span><button class="b p" id="sn-pull">Pull everything from the student site</button><button class="b" id="sn-exp">Download all backups</button><label class="b" style="cursor:pointer">Import backups<input type="file" id="sn-imp" accept=".json" style="display:none"></label><button class="b" id="sn-old">Spreadsheet backups (older method)</button></div></div>'
+ +'<div class="gb-card"><b style="font-size:13.5px">Roll the whole class back</b><p class="hint" style="margin:4px 0 8px">Choose a moment in time. Every student returns to their newest backup from before it. You see the total before anything is written.</p><div class="gb-row gb-tools"><input type="datetime-local" id="sn-when" style="padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit"><label class="gb-row" style="gap:6px;font-size:12.5px;font-weight:600"><input type="checkbox" id="sn-cn" checked> Tell students</label><button class="b p" id="sn-roll">Roll back the class</button></div><div id="sn-rm" class="hint" style="margin-top:8px"></div></div>'
+ +'<div class="rs-wrap"><aside class="rs-list"><input type="text" id="sn-q" placeholder="Search students"><div class="rs-items" id="sn-items"></div></aside><section class="rs-main" id="sn-main"></section></div></div>';
+ $$('#sn-q').oninput=e=>{SN.q=e.target.value;snDraw()};
+ $$('#sn-pull').onclick=async()=>{const b=$$('#sn-pull');b.disabled=true;await pullAll(t=>$$('#sn-m').textContent=t);b.disabled=false;snBuild()};
+ $$('#sn-old').onclick=()=>prevGo('recovery');
+ $$('#sn-exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),snaps:EX.snaps||{}})],{type:'application/json'}));a.download='student-backups-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
+ $$('#sn-imp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),S=j.snaps||{};let n=0;EX.snaps=EX.snaps||{};Object.keys(S).forEach(e=>{const a=EX.snaps[e]=EX.snaps[e]||[],h=new Set(a.map(x=>x.h));(S[e]||[]).forEach(x=>{if(!h.has(x.h)){a.push(x);n++}});a.sort((x,y)=>String(y.t).localeCompare(String(x.t)))});await saveST();say('Imported '+n+' backups');snBuild()}catch(x){say('Could not read that file: '+x.message)}};
+ $$('#sn-roll').onclick=async()=>{const w=$$('#sn-when').value;if(!w)return say('Choose a date and time first');if(!TK)return say('Connect to the backend first');const cut=new Date(w).getTime(),m=$$('#sn-rm');
+  const plans=[];let i=0;const keys=allKeys();m.textContent='Checking '+keys.length+' students…';
+  const worker=async()=>{while(i<keys.length){const e=keys[i++],A=(EX.snaps||{})[e]||[],s=A.find(x=>new Date(x.t).getTime()<=cut);if(!s)continue;try{const p=await planR(e,s.rec);if(p.items.length)plans.push({e,s,items:p.items})}catch(x){}m.textContent='Checking… '+i+' of '+keys.length}};
+  await Promise.all([worker(),worker(),worker()]);const total=plans.reduce((n,p)=>n+p.items.length,0);
+  if(!plans.length){m.textContent='Nothing to change: every student already matches their backup from that time (or has no earlier backup).';return}
+  if(!confirm('Roll back '+total+' item(s) across '+plans.length+' student(s) to '+when(cut)+'?'))return;
+  const opts={notify:$$('#sn-cn').checked,signout:false};let ok=0,bad=0,k=0;
+  const w2=async()=>{while(k<plans.length){const p=plans[k++];try{snap(p.e,'Before restore',true);await applyPlan(p.e,p.items,opts,p.s.rec);ok++}catch(x){bad++}m.textContent='Restoring… '+(ok+bad)+' of '+plans.length}};
+  await Promise.all([w2(),w2(),w2()]);await saveST();m.textContent='Done. '+ok+' student(s) restored'+(bad?', '+bad+' failed':'')+'. They receive the data automatically.';say('Class rolled back: '+ok+' restored');snDraw()};
+ snDraw()}
+SECT.library={t:'Resources & materials'};
+const prevGo=go;go=function(k){if(k==='library')return lbBuild();if(k==='recovery')return snBuild();return prevGo(k)};
+const nv=document.getElementById('nav'),ref=nv.querySelector('button[data-k="resource"]')||nv.querySelector('button[data-k="gradebook"]'),nb=E('button',{textContent:'Resources & materials'});nb.dataset.k='library';nb.dataset.icon='▣';
+nb.onclick=()=>{try{if(typeof pvOn!=='undefined'){pvOn=false;$('#bpv').textContent='Preview'}}catch(e){}go('library')};
+if(ref)ref.after(nb);else nv.append(nb);
+window.__hmLibrary={pullAll,snap,planR,applyPlan};
+}catch(e){console.error('Library/recovery add-on failed',e)}})();
 </script>
 
 </body></html>
