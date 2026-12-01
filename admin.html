@@ -489,6 +489,12 @@ function srcView(v){const ids=ranges(),c=E('div',{className:'card'});
 /* ===== load / bake ===== */
 const RE9=/<script id="cc-9-live">[\s\S]*?<\/script>/;
 function runBlock(id,w){const m=new RegExp('<script id="'+id+'">([\\s\\S]*?)<\\/script>').exec(src);if(m)try{new Function('window','var HM_CONTENT=window.HM_CONTENT;'+m[1])(w)}catch(e){}}
+function arrAt(t,re){const m=re.exec(t);if(!m)return null;let i=m.index+m[0].length-1,d=0,s=false,e=false;for(let k=i;k<t.length;k++){const c=t[k];if(s){if(e)e=false;else if(c==='\\')e=true;else if(c===s)s=false;continue}if(c==='"'||c==="'"){s=c;continue}if(c==='[')d++;else if(c===']'){d--;if(!d)return t.slice(i,k+1)}}return null}
+function impProjects(list,t){list=Array.isArray(list)?list:[];try{const a=arrAt(t,/const\s+HM_ASSIGNMENTS\s*=\s*\[/);if(a)JSON.parse(a).forEach(p=>{if(p&&p.id&&!list.some(x=>x.id===p.id))list.push(p)})}catch(e){}return list}
+function impIds(list,t,kind){list=Array.isArray(list)?list:[];if(list.length)return list;try{const ids=n=>{const a=arrAt(t,new RegExp('const\\s+'+n+'\\s*=\\s*\\['));return a?[...a.matchAll(/['"]([\w-]{20,})['"]/g)].map(x=>x[1]):[]};
+ if(kind==='materials')return ids('materialIds').map((id,i)=>({id,label:'Material '+(i+1)}));
+ const all=ids('practiceIds').concat(ids('practiceIds2')),oa=arrAt(t,/const\s+practiceFileOrder\s*=\s*\[/),ord=oa?JSON.parse(oa):[];
+ return all.map((id,i)=>({id,label:'Practice File '+(ord[i]||i+1)}))}catch(e){return list}}
 function load(t){src=t;const w={HM_CONTENT:{}};['cc-0-profile','cc-1-curriculum','cc-2-screencasts','cc-3-notes','cc-4-quizzes','cc-5-projects','cc-6-materials','cc-7-site-text','cc-8-session'].forEach(i=>runBlock(i,w));
  let b={};try{b=JSON.parse(/window\.HM_BAKED\s*=\s*([\s\S]*?);\s*<\/script>/.exec(RE9.exec(src)?.[0]||'')?.[1]||'{}')}catch(e){}
  const C=w.HM_CONTENT,pick=(k,d)=>JSON.parse(JSON.stringify(b[k]??C[k]??d)),P=w.HM_PROFILE||{},pf=b.profile||{};
@@ -501,7 +507,7 @@ function load(t){src=t;const w={HM_CONTENT:{}};['cc-0-profile','cc-1-curriculum'
  if(b.kc&&b.kc.sections&&b.kc.sections.length)kcs=b.kc.sections.map(s=>({id:s.id,name:s.name,title:s.title,img:s.img||'',gallery:!!s.gallery,questions:(s.qs||[]).map(q=>({n:q.n,q:q.q,options:q.o,answer:q.a,why:q.w||''}))}));
  else{try{const km=/<script type="application\/json" id="kc-data">([\s\S]*?)<\/script>/.exec(src);kcs=JSON.parse(km[1]).map((s,i)=>({id:String(i),name:s.name,title:s.title,img:'',gallery:s.name==='Cross',questions:(s.qs||[]).map(q=>({n:q.n,q:q.q,options:q.o,answer:q.a,why:q.w||''}))}))}catch(e){kcs=[]}}
  return{kcs:kcs,kcCfg:kcCfg,site:Object.assign({stats:[],tabs:{}},pick('site',{})),weeks:Object.entries(wk).map(([n,x])=>({n:Number(n),...x})).sort((a,b)=>a.n-b.n),items:items,groups:sc.groups||[],
- notes:notes,quizzes:quizzes,assessments:assessments,phases:pick('phases',[]),projects:pick('projects',[]),materials:pick('materials',[]),practice:pick('practice',[]),deadlines:pick('deadlines',[]),resources:pick('resources',[]),faq:pick('faq',[]),
+ notes:notes,quizzes:quizzes,assessments:assessments,phases:pick('phases',[]),projects:impProjects(pick('projects',[]),src),materials:impIds(pick('materials',[]),src,'materials'),practice:impIds(pick('practice',[]),src,'practice'),deadlines:pick('deadlines',[]),resources:pick('resources',[]),faq:pick('faq',[]),
  profile:{side:pf.side||P.side||'left',accents:pf.accents||P.accents||[],badges:JSON.parse(JSON.stringify(pf.badges||P.badges||[]))},
  session:Object.assign({idleMinutes:0,warnMinutes:0},{}),login:Object.assign({notes:[]},w.HM_LOGIN,b.login),theme:readTheme()}}
 function readTheme(){const o={},m=/:root\s*\{[\s\S]*?\}/.exec(src);(m?m[0]:'').replace(/--c-(curriculum|projects|notes|screen|practice)\s*:\s*(#[0-9a-fA-F]{3,8})/g,(a,n,c)=>o[n]=c);return o}
