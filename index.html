@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<meta name="hm-build" content="studio-202612021200">
+<meta name="hm-build" content="studio-202612021500">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script id="hm-boot-gate">
 /* FAST START: no "Loading the newest version" screen and no version or content checks at startup.
@@ -9563,6 +9563,7 @@ function pjI(n){
   bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   zoom:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8v6M8 11h6"/>'
  };
  return '<svg class="pj-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[n]||'')+'</svg>';
@@ -9641,43 +9642,46 @@ function pjCopy(txt){
  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(fb); else fb(); }catch(e){ fb(); }
  showToast('Copied: '+txt);
 }
-function pjPrereqItems(){
- var st=(typeof student!=='undefined'&&student&&!window.__guestPreview)?student:null, has=!!st, E=function(f,d){ try{ return f(); }catch(e){ return d; } };
- var kc=!!(has&&st.knowledgeCheck&&st.knowledgeCheck.done);
- var rel=E(function(){ return getReleasedScreencasts().filter(function(v){ return phaseOfScreencast(v.id)>0; }); },[]), vc=has?rel.filter(function(v){ return (st.videoConfirmed||{})[v.id]; }).length:0;
- var rt=E(function(){ return readingPool.length; },0), rd=has?(st.readingSeen||[]).length:0, pr=has?(st.seenPractice||[]).length:0;
- var p2=!!(has&&st.phaseAssessments&&st.phaseAssessments.phase2&&st.phaseAssessments.phase2.completedAt);
- return [
-  {t:'Check Your Knowledge',tab:'assessment',tag:'Required',req:1,done:kc,s:kc?'Completed':'Not completed yet',d:'Answer all the picture questions so your marks are recorded.'},
-  {t:'Screencasts',tab:'screencasts',tag:'Required',req:1,done:rel.length>0&&vc>=rel.length,s:vc+' of '+rel.length+' watched',d:'Watch every marked recording and confirm it, so you know each technique before you build.'},
-  {t:'Read Me notes',tab:'notes',tag:'Required',req:1,done:rt>0&&rd>=rt,s:rd+' of '+rt+' read',d:'Read the lesson notes and vocabulary for the tools you will use in the project.'},
-  {t:'Practice files',tab:'practice',tag:'Recommended',req:0,done:pr>0,s:pr+' opened',d:'Practise the techniques on the practice files before you start.'},
-  {t:'Phase 2 Assessment',tab:'phase-assessment',tag:'When it opens',req:0,done:p2,s:p2?'Completed':'Not taken yet',d:'Take it when your instructor opens it for your section.'}
- ];
+function pjReqCfg(a){ var c=(a&&a.prereq)||{}; return {sc:+c.screencasts||25, kc:c.kc!==false, rd:c.reading!==false, p2:c.phase2!==false}; }
+function pjGate(a){
+ var cfg=pjReqCfg(a), st=(typeof student!=='undefined'&&student&&!window.__guestPreview)?student:null, has=!!st, E=function(f,d){ try{ return f(); }catch(e){ return d; } };
+ var vc=has?Object.keys(st.videoConfirmed||{}).filter(function(k){ return st.videoConfirmed[k]; }).length:0, items=[];
+ items.push({k:'sc',t:'Screencasts',tab:'screencasts',now:Math.min(vc,cfg.sc),need:cfg.sc,done:vc>=cfg.sc,s:vc+' of '+cfg.sc+' watched',d:'Watch and confirm at least '+cfg.sc+' screencasts.'});
+ if(cfg.kc){ var kc=!!(has&&st.knowledgeCheck&&st.knowledgeCheck.done); items.push({k:'kc',t:'Check Your Knowledge',tab:'assessment',now:kc?1:0,need:1,done:kc,s:kc?'Completed':'Not completed yet',d:'Answer all the picture questions so your marks are recorded.'}); }
+ if(cfg.rd){ var rt=E(function(){ return readingPool.length; },0), rd=has?(st.readingSeen||[]).length:0; items.push({k:'rd',t:'Read Me notes',tab:'notes',now:Math.min(rd,rt),need:rt,done:rt===0||rd>=rt,s:rd+' of '+rt+' read',d:'Open and read every Read Me note.'}); }
+ if(cfg.p2){ var p2=!!(has&&st.phaseAssessments&&st.phaseAssessments.phase2&&st.phaseAssessments.phase2.completedAt); items.push({k:'p2',t:'Phase 2 Assessment',tab:'phase-assessment',now:p2?1:0,need:1,done:p2,s:p2?'Completed':'Not taken yet',d:'Take it when your instructor opens it for your section.'}); }
+ var nd=items.filter(function(x){ return x.done; }).length;
+ return {items:items,nd:nd,total:items.length,ok:nd===items.length};
 }
-function pjPrereqHTML(){
- var it=pjPrereqItems(), req=it.filter(function(x){ return x.req; }), nd=req.filter(function(x){ return x.done; }).length, ready=nd===req.length;
- return '<aside class="pj-prereq'+(ready?' ok':'')+'" role="region" aria-label="Before you start the project"><div class="pj-pr-top"><span class="pj-pr-ic" aria-hidden="true">'+(ready?pjI('chk'):'!')+'</span><div><h4>'+(ready?'You are ready. Start your project.':'Before you start: finish these first')+'</h4><p>'+(ready?'Every required step is complete. Use the inspiration board and the steps below to build your project.':'The project uses everything taught in the screencasts and checks. Complete Check Your Knowledge, watch every screencast and read every Read Me note before you begin. <b>'+nd+' of '+req.length+' required steps done.</b>')+'</p></div></div>'
-  +'<div class="pj-pr-grid">'+it.map(function(x){ return '<div class="pj-pr-it'+(x.done?' done':'')+'"><span class="pj-pr-ck" aria-hidden="true">'+(x.done?pjI('chk'):'')+'</span><div class="pj-pr-t"><b>'+x.t+'</b><em class="'+(x.req?'req':'')+'">'+x.tag+'</em><small>'+x.s+'</small><span>'+x.d+'</span></div><button type="button" data-pj-tab="'+x.tab+'">'+(x.done?'Review':'Go')+'</button></div>'; }).join('')+'</div></aside>';
+function pjReqTile(x){ var pct=x.need>1?Math.round(x.now/x.need*100):(x.done?100:0);
+ return '<div class="pj-pr-it'+(x.done?' done':'')+'"><span class="pj-pr-ck" aria-hidden="true">'+(x.done?pjI('chk'):'')+'</span><div class="pj-pr-t"><b>'+x.t+'</b><em class="req">Required</em><small>'+x.s+'</small><span>'+x.d+'</span>'+(x.need>1?'<div class="pj-pr-bar"><i style="width:'+pct+'%"></i></div>':'')+'</div><button type="button" data-pj-tab="'+x.tab+'">'+(x.done?'Review':'Go')+'</button></div>'; }
+function pjLockHTML(a,g){
+ g=g||pjGate(a);
+ return '<section class="pj-lock" id="pj-'+hmEsc(a.id)+'-lock" role="region" aria-label="Project locked"><div class="pj-pr-top"><span class="pj-pr-ic" aria-hidden="true">'+pjI('lock')+'</span><div><h4>The project is locked</h4><p>Finish all '+g.total+' requirements below and the project opens for you automatically. The inspiration board, brief, steps, rubric and submission stay hidden until then. <b>'+g.nd+' of '+g.total+' done.</b></p></div></div>'
+  +'<div class="pj-lock-bar" aria-hidden="true"><i style="width:'+Math.round(g.nd/g.total*100)+'%"></i></div><div class="pj-pr-grid">'+g.items.map(pjReqTile).join('')+'</div></section>';
+}
+function pjPrereqHTML(g){
+ g=g||pjGate();
+ return '<aside class="pj-prereq ok" role="region" aria-label="Requirements complete"><div class="pj-pr-top"><span class="pj-pr-ic" aria-hidden="true">'+pjI('chk')+'</span><div><h4>Project unlocked. Start your project.</h4><p>All '+g.total+' requirements are complete: '+g.items.map(function(x){ return x.t; }).join(', ')+'. Use the inspiration board and the steps below to build your project.</p></div></div></aside>';
 }
 function pjRender(a){
  var id=a.id, open=a.alwaysOpen||hmOpenWeek(a.week), state=hmAssignmentState(a.id), done=state==='Submitted', st=student||{};
  var disabled=!open||!student||window.__guestPreview, due=hmDxDue(a);
  var team=(st.groupTeams||{})[id]||{}, ck=(st.projectChecks||{})[id]||[], pins=pjPins(id);
- var nav=[], h='';
+ var nav=[], h='', gate=pjGate(a), locked=!gate.ok&&!done;
  function sec(key,label){ nav.push([key,label]); return 'id="pj-'+hmEsc(id)+'-'+key+'" data-pj-sec="'+key+'"'; }
  /* ---------- hero ---------- */
  var nChecks=(a.checks||[]).length, nDone=(a.checks||[]).filter(function(_,i){ return ck.indexOf(i)>-1; }).length;
- var pctH=nChecks?Math.round(nDone/nChecks*100):(done?100:0), nx=done?['submit','View your submission']:(a.inspo&&a.inspo.length&&!pins.length)?['inspo','Start with the inspiration']:(nChecks&&nDone<nChecks)?['checks','Continue checklist · '+nDone+'/'+nChecks]:['submit','Submit your project'];
+ var pctH=nChecks?Math.round(nDone/nChecks*100):(done?100:0), nx=locked?['lock','See what you need to finish']:done?['submit','View your submission']:(a.inspo&&a.inspo.length&&!pins.length)?['inspo','Start with the inspiration']:(nChecks&&nDone<nChecks)?['checks','Continue checklist · '+nDone+'/'+nChecks]:['submit','Submit your project'];
  var ms=due?due.d.getTime()-Date.now():0, dd=Math.max(0,Math.floor(ms/864e5)), hh=Math.max(0,Math.floor(ms%864e5/36e5)), mm=Math.max(0,Math.floor(ms%36e5/6e4)), p2=function(n){ return (n<10?'0':'')+n; };
  h+='<header class="pj-hero"><div class="pj-hero-l"><div class="pj-kicker"><span class="pj-pill">Week '+a.week+'</span><span class="pj-pill">'+(a.group?'Group · up to '+(a.groupSize||4):'Individual')+'</span>'+(a.section?'<span class="pj-pill">'+hmEsc(a.section)+'</span>':'')
-  +'<span class="pj-pill st '+(done?'done':open?'open':'lock')+'">'+(done?'✓ Submitted':open?'Open':'Locked until release')+'</span></div>'
+  +'<span class="pj-pill st '+(done?'done':(open&&!locked)?'open':'lock')+'">'+(done?'✓ Submitted':locked?'Locked until requirements are done':open?'Open':'Locked until release')+'</span></div>'
   +'<h3 class="pj-title">'+a.title+'</h3>'
   +'<div class="pj-facts"><div class="pj-fact">'+pjI('star')+'<span><b>'+(a.marks||15)+'</b> marks</span></div>'
   +(due?'<div class="pj-fact '+due.cls+'">'+pjI('cal')+'<span><b>'+due.d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+'</b> · <em data-dx-count="'+hmEsc(id)+'">'+due.txt+'</em></span></div>':'')
   +(nChecks?'<div class="pj-fact">'+pjI('chk')+'<span><b data-pj-pn="'+hmEsc(id)+'">'+nDone+'/'+nChecks+'</b> checklist</span></div>':'')
   +'</div><div class="pj-cta-row"><button type="button" class="pj-cta" data-pj-go="pj-'+hmEsc(id)+'-'+nx[0]+'">'+nx[1]+pjI('r')+'</button>'+(due?'<button type="button" class="pj-cta ghost" data-pj-ics="'+hmEsc(id)+'">'+pjI('cal')+'Add deadline to calendar</button>':'')+'</div></div>'
-  +'<div class="pj-hero-r">'+(nChecks?'<div class="pj-ringh"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle data-pj-ring="'+hmEsc(id)+'" cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="'+(163.4*(1-pctH/100)).toFixed(1)+'" transform="rotate(-90 32 32)"/></svg><b data-pj-pct="'+hmEsc(id)+'">'+pctH+'%</b><span>checklist</span></div>':'')
+  +'<div class="pj-hero-r">'+(nChecks&&!locked?'<div class="pj-ringh"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke-width="6"/><circle data-pj-ring="'+hmEsc(id)+'" cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="'+(163.4*(1-pctH/100)).toFixed(1)+'" transform="rotate(-90 32 32)"/></svg><b data-pj-pct="'+hmEsc(id)+'">'+pctH+'%</b><span>checklist</span></div>':'')
   +(done?'<div class="pj-count done"><div><b>✓</b><span>submitted</span></div></div>':due?(ms<=0?'<div class="pj-count over" data-pj-ms="'+due.d.getTime()+'"><div><b>Closed</b><span>deadline passed</span></div></div>':'<div class="pj-count '+(dd<1?'late':dd<=3?'soon':'')+'" data-pj-ms="'+due.d.getTime()+'" aria-label="Time left"><div><b>'+dd+'</b><span>days</span></div><div><b>'+p2(hh)+'</b><span>hours</span></div><div><b>'+p2(mm)+'</b><span>min</span></div></div>'):'')
   +'</div></header>';
  /* ---------- inspiration board (first) ---------- */
@@ -9732,7 +9736,7 @@ function pjRender(a){
   +(done?'<span class="pj-done-chip">'+pjI('chk')+'Submitted</span>':open?'<button type="button" class="pj-btn solid" data-project-submit="'+hmEsc(id)+'" '+(disabled?'disabled':'')+'>'+pjI('flag')+'Mark as submitted</button>':'<span class="pj-chip-soft">Locked until release</span>')+'</div></div></section>';
  /* ---------- sticky section nav ---------- */
  var navH='<nav class="pj-nav" aria-label="Project sections">'+nav.map(function(n,i){ return '<button type="button" class="'+(i?'':'on')+'" data-pj-go="pj-'+hmEsc(id)+'-'+n[0]+'">'+n[1]+'</button>'; }).join('')+'</nav>';
- return '<article class="pj '+(open?'':'locked ')+(done?'pj-done':'')+'" data-pid="'+hmEsc(id)+'">'+h+pjPrereqHTML()+navH+'<div class="pj-body">'+body+'</div></article>';
+ return '<article class="pj '+(open?'':'locked ')+(done?'pj-done':'')+'" data-pid="'+hmEsc(id)+'" data-gate="'+(locked?'locked':'open')+'">'+h+(locked?pjLockHTML(a,gate):pjPrereqHTML(gate)+navH+'<div class="pj-body">'+body+'</div>')+'</article>';
 }
 function hmDxLb(a,start){
  var main=start==='main', list=main?[a.mainImg]:a.inspo, idx=main?0:+start, old=document.getElementById('pjLb'); if(old) old.remove();
@@ -15583,10 +15587,16 @@ render();var gate=document.getElementById('signInGate');if(gate&&window.Mutation
 .pj-pr-it button{flex:none;align-self:center;border:0;border-radius:11px;padding:8px 13px;background:#1a1d24;color:#fff;font:800 12px Inter,sans-serif;cursor:pointer}
 .pj-pr-it button:hover{filter:brightness(1.2)}.pj-pr-it button:focus-visible{outline:3px solid #7c3aed;outline-offset:2px}
 @media(max-width:560px){.pj-prereq{padding:16px;border-radius:18px}.pj-pr-it{flex-wrap:wrap}.pj-pr-it button{width:100%}}
+.pj-lock{border-radius:24px;padding:24px;background:linear-gradient(135deg,#fff1f0,#ffe7d6);border:1px solid #ffb59a;box-shadow:0 12px 30px rgba(240,68,56,.14);color:#5a1a0b}
+.pj-lock .pj-pr-ic{background:#f04438;box-shadow:0 8px 16px rgba(240,68,56,.35)}.pj-lock .pj-pr-ic .pj-ic{width:22px;height:22px;stroke-width:2.4}
+.pj-lock-bar{height:8px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden;margin:0 0 16px}.pj-lock-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#f04438,#ff9b57,#12b76a);transition:width .5s}
+.pj-pr-bar{height:6px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden;margin-top:8px}.pj-pr-bar i{display:block;height:100%;border-radius:9px;background:#f59f00}.pj-pr-it.done .pj-pr-bar i{background:#12b76a}
 </style>
 <script id="hm-prereq-js">
 (function(){
- function refresh(){var c=document.querySelector('.pj-prereq');if(!c||typeof pjPrereqHTML!=='function')return;var t=document.createElement('div');t.innerHTML=pjPrereqHTML();c.replaceWith(t.firstChild);}
+ function refresh(){var art=document.querySelector('.pj');if(!art||typeof pjGate!=='function')return;var g=pjGate(HM_PROJECTS.find(function(p){return p.id===art.dataset.pid;}));
+  var now=g.ok?'open':'locked',was=art.dataset.gate,done=art.classList.contains('pj-done');if(done)return;if(now!==was){if(typeof renderAssignments==='function')renderAssignments();return;}
+  var l=art.querySelector('.pj-lock');if(l){var t=document.createElement('div');t.innerHTML=pjLockHTML(HM_PROJECTS.find(function(p){return p.id===art.dataset.pid;}),g);l.replaceWith(t.firstChild);}}
  document.addEventListener('click',function(e){var b=e.target.closest('[data-pj-tab]');if(b&&typeof goTab==='function'){goTab(b.dataset.pjTab);try{window.scrollTo({top:0,behavior:'smooth'});}catch(x){}return;}
   if(e.target.closest('.tab[data-tab="projects"]'))setTimeout(refresh,60);});
  document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh();});
