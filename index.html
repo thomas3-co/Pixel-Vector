@@ -9652,7 +9652,7 @@ function pjCopy(txt){
  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(fb); else fb(); }catch(e){ fb(); }
  showToast('Copied: '+txt);
 }
-function pjReqCfg(a){ var c=(a&&a.prereq)||{}; return {sc:(c.screencasts===0||c.screencasts==='0')?0:(+c.screencasts||25), kc:c.kc!==false, rd:c.reading!==false, p2:true}; }
+function pjReqCfg(a){ var c=(a&&a.prereq)||{}; return {sc:(c.screencasts===0||c.screencasts==='0')?0:(+c.screencasts||25), kc:c.kc!==false, rd:c.reading!==false, p2:c.phase2===true}; }
 function pjGate(a){
  var cfg=pjReqCfg(a), st=(typeof student!=='undefined'&&student&&!window.__guestPreview)?student:null, has=!!st, E=function(f,d){ try{ return f(); }catch(e){ return d; } };
  var vc=has?Object.keys(st.videoConfirmed||{}).filter(function(k){ return st.videoConfirmed[k]; }).length:0, items=[];
