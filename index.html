@@ -95,7 +95,7 @@
     var f=ev.target; if(!f||f.id!=='siForm') return;
     var em=($('siEmail')||{}).value||''; if(em.trim().toLowerCase()!==E) return;
     ev.preventDefault(); ev.stopImmediatePropagation();
-    var pw=(($('siPassword')||$('siPass')||{}).value)||'';
+    var pw=''; ['siPass','siPassword'].forEach(function(id){ var el=$(id); if(!pw&&el&&el.value) pw=el.value; });
     if(sha('hm-admin-v1|'+E+'|'+pw)===H){ enter(); }
     else{ try{ siShowError('Incorrect password. Please try again.'); }catch(e){} }
   },true);
@@ -14990,7 +14990,7 @@ function open(set){var s=st(),pp=paper(set),qs=pp.qs,N=qs.length,SEC=secs(),sv={
   tm=setInterval(tick,250);tick()}
  function finish(){clearInterval(tm);var score=0,rec=qs.map(function(q){var p=ans[q.id]===undefined?-1:ans[q.id],ok=p===q.a?1:0;score+=ok;return{id:q.id,p:p,ok:ok}});
   s.phaseAssessments=s.phaseAssessments||{};s.phaseAssessments[ID]={section:set.section,score:score,total:N,answers:rec,seconds:SEC,completedAt:new Date().toISOString()};
-  try{saveStudentRecord(s)}catch(e){}try{updateGrade()}catch(e){}try{localStorage.removeItem(pp.key)}catch(e){}
+  try{saveStudentRecord(s)}catch(e){}try{var _pn=function(){try{if(window.hmaPushNow)window.hmaPushNow()}catch(e){}};_pn();setTimeout(_pn,4000);setTimeout(_pn,15000)}catch(e){}try{updateGrade()}catch(e){}try{localStorage.removeItem(pp.key)}catch(e){}
   m.remove();result(qs,rec,score,N,set)}
  show()}
 function result(qs,rec,score,N,set){var s=st(),pm={};rec.forEach(function(a){pm[a.id]=a.p});var pc=N?Math.round(score/N*100):0;
