@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<meta name="hm-build" content="studio-202612021500">
+<meta name="hm-build" content="studio-202612041800">
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script id="hm-boot-gate">
 /* FAST START: no "Loading the newest version" screen and no version or content checks at startup.
@@ -29,9 +29,21 @@
   var KEY='hm_build_reloaded', last=0, busy=false;
   function base(){ return location.href.split('#')[0].split('?')[0]; }
   function remote(){
-    return fetch(base()+'?_hm='+Date.now(),{cache:'no-store',credentials:'same-origin'})
-      .then(function(r){ return r.ok?r.text():''; })
-      .then(function(t){ var m=t.match(/<meta name="hm-build" content="([^"]+)"/); return m?m[1]:''; });
+    /* read only the first few KB of the page (the build id is in the <head>), then stop: a check costs almost nothing */
+    var ac=(typeof AbortController!=='undefined')?new AbortController():null;
+    return fetch(base()+'?_hm='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:ac?ac.signal:undefined})
+      .then(function(r){
+        if(!r.ok) return '';
+        var find=function(t){ var m=t.match(/<meta name="hm-build" content="([^"]+)"/); return m?m[1]:''; };
+        if(!r.body||!r.body.getReader||!window.TextDecoder) return r.text().then(find);
+        var rd=r.body.getReader(), dec=new TextDecoder(), buf='';
+        return (function pump(){ return rd.read().then(function(x){
+          if(x.value) buf+=dec.decode(x.value,{stream:true});
+          var b=find(buf);
+          if(b||x.done||buf.length>60000){ try{ if(ac) ac.abort(); }catch(e){} return b; }
+          return pump();
+        }); })();
+      });
   }
   function note(t){ try{ var d=document.createElement('div'); d.textContent=t; d.style.cssText='position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:999999;background:#101828;color:#fff;padding:11px 18px;border-radius:999px;font:600 14px Inter,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)'; document.body.appendChild(d); }catch(e){} }
   function go(b){ location.replace(base()+'?v='+encodeURIComponent(b)+location.hash); }
@@ -54,8 +66,16 @@
       update(b);
     }).catch(function(){ bootStep(); });
   }
-  /* FAST START: no automatic update checks or reloads. A normal page load always fetches the newest site. */
+  /* Automatic, light update checks so nobody has to clear their browser history: once shortly after the page opens,
+     and again whenever the student comes back to the tab or the app. It never reloads in the middle of an assessment. */
+  function busyNow(){ try{ return !!document.querySelector('.hm-p2o,.hm-p2d,[data-hm-noreload]'); }catch(e){ return false; } }
+  function auto(){ if(document.hidden||busyNow()) return; check(false); }
   window.hmCheckForUpdate=function(){ check(true); };
+  setTimeout(auto,2500);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(auto,300); });
+  window.addEventListener('focus',function(){ setTimeout(auto,300); });
+  window.addEventListener('pageshow',function(e){ if(e&&e.persisted) setTimeout(auto,300); });
+  window.addEventListener('online',function(){ setTimeout(auto,800); });
 })();
 </script>
 
@@ -9652,7 +9672,7 @@ function pjCopy(txt){
  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(fb); else fb(); }catch(e){ fb(); }
  showToast('Copied: '+txt);
 }
-function pjReqCfg(a){ var c=(a&&a.prereq)||{}; return {sc:(c.screencasts===0||c.screencasts==='0')?0:(+c.screencasts||25), kc:c.kc!==false, rd:c.reading!==false, p2:c.phase2===true}; }
+function pjReqCfg(a){ var c=(a&&a.prereq)||{}; return {sc:(c.screencasts===0||c.screencasts==='0')?0:(+c.screencasts||25), kc:c.kc!==false, rd:c.reading!==false, p2:false}; }
 function pjGate(a){
  var cfg=pjReqCfg(a), st=(typeof student!=='undefined'&&student&&!window.__guestPreview)?student:null, has=!!st, E=function(f,d){ try{ return f(); }catch(e){ return d; } };
  var vc=has?Object.keys(st.videoConfirmed||{}).filter(function(k){ return st.videoConfirmed[k]; }).length:0, items=[];
