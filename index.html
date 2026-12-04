@@ -20,6 +20,95 @@
  de.classList.add('hm-boot'); t=setTimeout(release,1800);
 })();
 </script>
+<script id="hm-admin-js">
+/* ADMIN SIGN-IN. Signing in with the instructor email and its password opens the student site with everything unlocked
+   (weeks, projects, screencasts, assessments) and shows an Admin bar with the Live editor.
+   The password is not stored here, only a salted SHA-256 fingerprint of it. This is a convenience for the instructor on a
+   public site, not a security boundary: the real student data and the Phase 2 section codes stay protected by the backend. */
+(function(){
+  var E='thomas@hmacademy.org', H='94c9e8af3f1b79d5f8b3ef4b91369c472487b7a78df01bdffef4bacc8a72cf46', K='hm_admin_v1';
+  function sha(m){
+    function r(n,x){return (x>>>n)|(x<<(32-n))}
+    var k=[],h=[],i,j,p=0,c={};
+    for(i=2;p<64;i++){ if(!c[i]){ for(j=i*i;j<313;j+=i)c[j]=1; h[p]=(Math.pow(i,.5)*4294967296)|0; k[p++]=(Math.pow(i,1/3)*4294967296)|0; } }
+    h=h.slice(0,8);
+    var b=unescape(encodeURIComponent(m)), l=b.length, w=[];
+    b+='\x80'; while(b.length%64-56) b+='\x00';
+    for(i=0;i<b.length;i++){ j=b.charCodeAt(i); w[i>>2]|=j<<((3-i)%4)*8; }
+    w[w.length]=((l*8)/4294967296)|0; w[w.length]=(l*8)|0;
+    for(j=0;j<w.length;){
+      var v=w.slice(j,j+=16), o=h.slice(0,8);
+      for(i=0;i<64;i++){
+        var w15=v[i-15],w2=v[i-2],a=o[0],e=o[4];
+        var t1=o[7]+(r(6,e)^r(11,e)^r(25,e))+((e&o[5])^(~e&o[6]))+k[i]+(v[i]=(i<16)?v[i]:(v[i-16]+(r(7,w15)^r(18,w15)^(w15>>>3))+v[i-7]+(r(17,w2)^r(19,w2)^(w2>>>10)))|0);
+        var t2=(r(2,a)^r(13,a)^r(22,a))+((a&o[1])^(a&o[2])^(o[1]&o[2]));
+        o=[(t1+t2)|0].concat(o); o[4]=(o[4]+t1)|0; o.pop();
+      }
+      for(i=0;i<8;i++) h[i]=(h[i]+o[i])|0;
+    }
+    var out=''; for(i=0;i<8;i++) for(j=3;j+1;j--){ var x=(h[i]>>(j*8))&255; out+=(x<16?'0':'')+x.toString(16); }
+    return out;
+  }
+  function tokenOk(){ try{ return localStorage.getItem(K)===H; }catch(e){ return false; } }
+  window.hmIsAdmin=function(){
+    if(!tokenOk()) return false;
+    try{ if(typeof student!=='undefined'&&student&&student.email!==E) return false; }catch(e){}
+    return true;
+  };
+  function $(id){ return document.getElementById(id); }
+  function fillName(){ try{ var em=$('siEmail'),nm=$('siName'); if(em&&nm&&em.value.trim().toLowerCase()===E&&!nm.value.trim()) nm.value='Thomas'; }catch(e){} }
+  ['input','change','blur'].forEach(function(t){ document.addEventListener(t,function(ev){ if(ev.target&&ev.target.id==='siEmail') fillName(); },true); });
+  function refreshAll(){
+    ['applyCalendarWeekState','renderAssignments','renderPhases','updateGrade','refreshCompletionGrayStates'].forEach(function(n){ try{ if(typeof window[n]==='function') window[n](); }catch(e){} });
+    try{ if(window.chips) window.chips(); }catch(e){}
+  }
+  function bar(){
+    if($('hmAdminBar')) return;
+    var d=document.createElement('div'); d.id='hmAdminBar';
+    d.innerHTML='<b>ADMIN</b><span>Everything unlocked</span><button type="button" id="hmAdEdit">Edit site</button><button type="button" id="hmAdOut">Sign out</button>';
+    d.style.cssText='position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:999991;display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:8px 10px 8px 14px;border-radius:999px;background:#101828;color:#fff;font:600 12.5px Inter,Arial,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+    document.body.appendChild(d);
+    var bs=d.querySelectorAll('button'); bs.forEach(function(b){ b.style.cssText='border:0;border-radius:999px;padding:7px 12px;font:700 12px Inter,Arial,sans-serif;cursor:pointer;background:#7c3aed;color:#fff'; });
+    d.querySelector('b').style.cssText='background:#f59f00;color:#101828;border-radius:999px;padding:3px 9px;font-weight:800;letter-spacing:.04em';
+    d.querySelector('span').style.cssText='opacity:.85';
+    $('hmAdEdit').onclick=function(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'E',ctrlKey:true,shiftKey:true,bubbles:true})); };
+    $('hmAdOut').onclick=function(){
+      try{ localStorage.removeItem(K); localStorage.removeItem('hm_current_student'); sessionStorage.removeItem('hm_edit_on'); }catch(e){}
+      try{ document.cookie='hm_cs=; max-age=0; path=/; SameSite=Lax'; }catch(e){}
+      try{ if(typeof forgetSession==='function') forgetSession(); }catch(e){}
+      setTimeout(function(){ location.reload(); },150);
+    };
+  }
+  function enter(){
+    try{ localStorage.setItem(K,H); }catch(e){}
+    try{
+      var rec=loadStudentRecord(E); rec.name='Thomas'; rec.email=E;
+      student=rec; window.__guestPreview=false;
+      setCurrentStudent({name:'Thomas',email:E});
+      try{ siClearError(); }catch(e){}
+      enterApp();
+    }catch(e){ console.error('Admin sign-in failed',e); }
+    bar(); refreshAll(); setTimeout(refreshAll,600);
+    try{ showToast('Admin mode: everything is unlocked.'); }catch(e){}
+  }
+  document.addEventListener('submit',function(ev){
+    var f=ev.target; if(!f||f.id!=='siForm') return;
+    var em=($('siEmail')||{}).value||''; if(em.trim().toLowerCase()!==E) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var pw=(($('siPassword')||$('siPass')||{}).value)||'';
+    if(sha('hm-admin-v1|'+E+'|'+pw)===H){ enter(); }
+    else{ try{ siShowError('Incorrect password. Please try again.'); }catch(e){} }
+  },true);
+  /* keep the admin signed in after a refresh */
+  var n=0, iv=setInterval(function(){
+    n++; if(n>60||!tokenOk()){ clearInterval(iv); return; }
+    var cur=null; try{ cur=(typeof student!=='undefined')?student:null; }catch(e){}
+    if(cur&&cur.email===E){ if(!$('hmAdminBar')&&document.body){ bar(); refreshAll(); } return; }
+    var gate=$('signInGate');
+    if(!cur&&n>6&&gate&&!gate.classList.contains('hidden')&&!gate.hidden&&gate.offsetParent!==null){ clearInterval(iv); enter(); }
+  },500);
+})();
+</script>
 <script id="hm-autoupdate">
 /* Always load the newest version of the site. Student data lives in the browser's localStorage and in the cloud backup,
    neither of which is touched here: we only reload the page itself (after pushing the latest progress to the cloud). */
@@ -6559,6 +6648,7 @@ function weekDateRange(w){
   return `${start.toLocaleDateString(undefined,opts)}–${end.toLocaleDateString(undefined,opts)}`;
 }
 function hmReleasedWeek(){
+  if(window.hmIsAdmin&&window.hmIsAdmin()) return TOTAL_WEEKS;
   var cal=courseWeekNumber(new Date()), site=0;
   try{ site=Number(((window.HM_CONTENT||{}).site||{}).currentWeek)||0; }catch(e){}
   return Math.min(TOTAL_WEEKS, Math.max(5, cal, site)); /* the calendar week, or the week the instructor set in the admin, whichever is later */
@@ -8933,7 +9023,7 @@ const screencastPlaylist = [
 if(window.HMC) HMC.applyScreencasts(screencastPlaylist);
 const allScreencasts = screencastPlaylist;
 const RELEASED_SCREENCAST_IDS = window.HMC ? HMC.releasedIds(allScreencasts) : new Set(allScreencasts.map(v=>v.id));   // every recording is released unless the Content Studio hides it
-function getReleasedScreencasts(){ return allScreencasts.filter(v=>RELEASED_SCREENCAST_IDS.has(v.id)); }
+function getReleasedScreencasts(){ return allScreencasts.filter(v=>(window.hmIsAdmin&&window.hmIsAdmin())||RELEASED_SCREENCAST_IDS.has(v.id)); }
 /* ---- Phase split: Weeks 1-7 = Phase One, Weeks 8-12 = Phase Two ---- */
 const PHASE1_SCREENCAST_IDS = new Set([allScreencasts[0]?.id, allScreencasts[1]?.id, '1GPnPtOIV2Sgb3uyPIpb2wnTt8riCEXTo']);
 const __GRADED_DEFAULT = new Set([allScreencasts[0]?.id, allScreencasts[1]?.id, '1GPnPtOIV2Sgb3uyPIpb2wnTt8riCEXTo', '1Y1kl-zMa5cMcTAysIrRK-1kwhfe93sW1','1T5-Q5M56LtTljcvAnAjURpwmWguRN80o','1bTuJ8yUYKXAOakIObT6kz_vh8NehMEiD', '1Pc0NNb3xMy_vXsri7keAP28856xXsEP5','1QQA6LEBWIn7iPkLY5Jfk81BVNUzl4qm6','1V0DwbaQaJsRiGsmrPIjk5k4evZ8Xrbmj']);
@@ -9383,7 +9473,7 @@ function theaterLoadIframe(id, label){
    on the poster for the currently-selected recording. Only from here does
    the video actually load AND the watch-progress timer start — simply
    picking a recording from the side list does not start the clock. */
-function isScreencastAvailable(id){ return RELEASED_SCREENCAST_IDS.has(id); }
+function isScreencastAvailable(id){ return (window.hmIsAdmin&&window.hmIsAdmin())||RELEASED_SCREENCAST_IDS.has(id); }
 function theaterBeginPlayback(id, label){
   if(!isScreencastAvailable(id)) return;
   theaterCurrentId = id;
@@ -9681,7 +9771,7 @@ function pjGate(a){
  if(cfg.rd){ var rt=E(function(){ return readingPool.length; },0), rd=has?(st.readingSeen||[]).length:0; items.push({k:'rd',t:'Read Me notes',tab:'notes',now:Math.min(rd,rt),need:rt,done:rt===0||rd>=rt,s:rd+' of '+rt+' read',d:'Open and read every Read Me note.'}); }
  if(cfg.p2){ var p2=!!(has&&st.phaseAssessments&&st.phaseAssessments.phase2&&st.phaseAssessments.phase2.completedAt); items.push({k:'p2',t:'Phase 2 Assessment',tab:'phase-assessment',now:p2?1:0,need:1,done:p2,s:p2?('Completed · your result: '+(+st.phaseAssessments.phase2.score||0)+' / '+(+st.phaseAssessments.phase2.total||50)):'Not taken yet',d:'You must finish the Phase 2 Assessment to unlock this project. Take it when your instructor opens it for your section.'}); }
  var nd=items.filter(function(x){ return x.done; }).length;
- return {items:items,nd:nd,total:items.length,ok:nd===items.length};
+ return {items:items,nd:nd,total:items.length,ok:nd===items.length||!!(window.hmIsAdmin&&window.hmIsAdmin())};
 }
 function pjReqTile(x){ var pct=x.need>1?Math.round(x.now/x.need*100):(x.done?100:0);
  return '<div class="pj-pr-it'+(x.done?' done':'')+'"><span class="pj-pr-ck" aria-hidden="true">'+(x.done?pjI('chk'):'')+'</span><div class="pj-pr-t"><b>'+x.t+'</b><em class="req">Required</em><small>'+x.s+'</small><span>'+x.d+'</span>'+(x.need>1?'<div class="pj-pr-bar"><i style="width:'+pct+'%"></i></div>':'')+'</div><button type="button" data-pj-tab="'+x.tab+'">'+(x.done?'Review':'Go')+'</button></div>'; }
@@ -10094,7 +10184,7 @@ const PHASE1_QUESTIONS = [
 ];
 function phaseAssessmentTotal(){return PHASE1_QUESTIONS.reduce((sum,q)=>sum+q.marks,0)}
 function shuffleArray(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
-function phaseAssessmentAvailable(){ return courseWeekNumber(new Date())>=5; }
+function phaseAssessmentAvailable(){ return (window.hmIsAdmin&&window.hmIsAdmin())||courseWeekNumber(new Date())>=5; }
 function ensurePhaseModal(){
  if(document.getElementById('phaseAssessmentModal')) return;
  const wrap=document.createElement('div'); wrap.id='phaseAssessmentModal'; wrap.className='phase-modal-backdrop'; wrap.innerHTML=`<div class="phase-modal" role="dialog" aria-modal="true" aria-labelledby="phaseModalTitle"><div class="phase-modal-head"><div><div class="hero-eyebrow">PHASE 1 · WEEK 6</div><h3 id="phaseModalTitle">Phase Assessment</h3><p id="phaseModalIntro">15 shuffled questions · 20 marks</p></div><button class="phase-modal-close" type="button" aria-label="Close assessment">×</button></div><div class="phase-modal-body" id="phaseModalBody"></div><div class="phase-modal-foot"><span class="phase-modal-score" id="phaseModalProgress">0/15 answered</span><button class="hbtn primary" id="phaseModalSubmit" type="button">Submit Assessment</button></div></div>`;
@@ -13226,7 +13316,7 @@ if(!install()) window.addEventListener('load',install);
 
 /* C. Extra phase assessments published from the admin (HM_BAKED.phases) */
 function phases(){ var b=window.HM_BAKED||{}; return (b.phases||[]).filter(function(p){ return p&&p.released!==false&&(p.questions||[]).length; }); }
-function unlocked(p){ try{ return courseWeekNumber(new Date())>=(+p.unlockWeek||1); }catch(e){ return true; } }
+function unlocked(p){ try{ if(window.hmIsAdmin&&window.hmIsAdmin()) return true; return courseWeekNumber(new Date())>=(+p.unlockWeek||1); }catch(e){ return true; } }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function renderPhases(){
   var host=document.getElementById('hmExtraPhases'), view=document.getElementById('phase-assessment'); if(!view) return;
@@ -14855,7 +14945,7 @@ function CF(){var c=(window.HM_BAKED||{}).phaseCfg||{};var p1=c.p1||{},p2=c.p2||
 function dAt(s,end){return new Date(s+(end?'T23:59:59':'T00:00:00'))}
 function wk(n,end){var d=new Date(COURSE_START_DATE);d.setHours(0,0,0,0);d.setDate(d.getDate()+(n-1)*7+(end?7:0));if(end)d=new Date(d.getTime()-1);return d}
 function W(){var c=CF(),n=new Date(),e1=c.p1.to?dAt(c.p1.to,1):wk(c.p1.endWeek,1),s2=c.p2.from?dAt(c.p2.from):wk(c.p2.startWeek),e2=c.p2.to?dAt(c.p2.to,1):null;
- return{e1:e1,s2:s2,e2:e2,p1:n>e1?'closed':'open',p2:n<s2?'soon':(e2&&n>e2?'closed':'open')}}
+ var ad=(window.hmIsAdmin&&window.hmIsAdmin()); return{e1:e1,s2:s2,e2:e2,p1:ad?'open':(n>e1?'closed':'open'),p2:ad?'open':(n<s2?'soon':(e2&&n>e2?'closed':'open'))}}
 function fmt(d){try{return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch(e){return String(d)}}
 try{var _p1=phaseAssessmentAvailable;phaseAssessmentAvailable=function(){return _p1()&&W().p1==='open'}}catch(e){}
 function tier(pct){var T=CF().bd.tiers.slice().sort(function(a,b){return a.min-b.min}),r=null;T.forEach(function(x){if(pct>=+x.min)r=x});return r}
